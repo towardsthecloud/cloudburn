@@ -37,9 +37,11 @@ the SAM and IAM Service Principal Snippets extensions. It accepts only `@cloudbu
 package manifest at a commit on `main`, and requires that commit's manifest version to differ from its first parent.
 The tag must point to the version-bump commit; a later source or manifest metadata commit cannot reuse the version.
 It runs extension lint, typechecking, transport tests, and real-editor tests
-with the built CLI before packaging one VSIX. Independent publish jobs upload that same artifact to Visual Studio
-Marketplace and Open VSX. Both jobs skip an already-published version, so rerunning a partially failed release repairs
-the missing destination. Publishing CLIs are pinned in the workflow; version changes remain owned by Changesets.
+with the built CLI before packaging one VSIX. Before uploading the artifact, it checks that the packaged extension icon
+is present, nonempty, and no larger than 1,024 KB. Independent publish jobs upload that same artifact to Visual Studio
+Marketplace and Open VSX. Both jobs skip an already-published version, so rerunning a partially failed release can repair
+the missing destination when the archive is valid. If the archive itself needs a fix, ship a new patch version instead.
+Publishing CLIs are pinned in the workflow; version changes remain owned by Changesets.
 
 Before the first release, create a GitHub Actions Trusted Publishing policy under the `dannysteenman`
 [Marketplace publisher](https://marketplace.visualstudio.com/manage/publishers/dannysteenman/trustedpublishing):
