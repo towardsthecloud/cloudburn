@@ -56,6 +56,14 @@ jobs:
         run: npm install --global @vscode/vsce@4.0.0
       - name: Package the validated extension
         run: pnpm exec turbo run package:vsix --filter @cloudburn/vscode
+      - name: Check packaged Marketplace icon size
+        shell: bash
+        run: |
+          icon_bytes=$(unzip -p packages/vscode/dist/cloudburn.vsix extension/icon.png | wc -c)
+          if (( icon_bytes == 0 || icon_bytes > 1024 * 1024 )); then
+            echo "::error::Packaged extension/icon.png is ${icon_bytes} bytes; expected 1–1,048,576 bytes."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: cloudburn-vscode-vsix
