@@ -1,5 +1,11 @@
 # @cloudburn/vscode
 
+## 0.2.1
+
+### Patch Changes
+
+- [#379](https://github.com/towardsthecloud/cloudburn/pull/379) [`4e22020`](https://github.com/towardsthecloud/cloudburn/commit/4e220208021e1edd91bf0a04fdef151d5844d06d) Thanks [@axonstone](https://github.com/axonstone)! - Reduce the extension icon size so the Visual Studio Marketplace can accept the VSIX.
+
 ## 0.2.0
 
 ### Minor Changes
