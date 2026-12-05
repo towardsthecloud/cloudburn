@@ -25,8 +25,7 @@ The VS Code extension runs the CLI through its JSON interface.
 - Update the owning docs with changes to behavior, contracts, commands, or generated outputs; follow the
   [maintenance policy](docs/README.md#maintenance).
 - Add TSDoc purpose, parameters, and return values to exported code.
-- Use red-green TDD for substantial behavior changes and meaningful regression cases; work in vertical slices.
-  Verify smaller changes appropriately without adding tests that merely mirror the implementation.
+- Work in vertical slices; verify changes without adding tests that merely mirror the implementation.
 - For IaC rules, cover both Terraform and CloudFormation inputs.
 - Before assigning or changing rule IDs, read the [ID convention and compatibility status](docs/reference/rule-ids.md).
   Rule IDs are immutable; never renumber or reuse assigned IDs, including after rule removal.
@@ -39,12 +38,7 @@ The VS Code extension runs the CLI through its JSON interface.
 - Use `turborepo` only for task graphs, caching, filtering, or build orchestration. Root build/test scripts delegate to
   Turbo; docs/release/validation wrappers may run directly. Package scripts invoke tools; package-context Turbo is allowed.
   Add Root Tasks only when orchestration is needed; never recurse into Turbo.
-- Use `diagnosing-bugs` for hard bugs, regressions, flaky tests, or performance. Without a runnable reproduction, continue
-  read-only tracing with labeled hypotheses while requesting missing evidence. Keep diagnostics targeted and redacted;
-  production instrumentation requires authorization.
-- For `tdd`, infer boundaries from public interfaces and requested behavior; ask only about blocking interface/behavior
-  decisions. Follow package mocking rules and the testing strategy; allow needed refactors while keeping tests green.
-- Use the pre-PR simplifier where `tdd` references the unavailable `code-review` skill.
+- Keep diagnostics targeted and redacted; production instrumentation requires authorization.
 
 ## Validation
 
