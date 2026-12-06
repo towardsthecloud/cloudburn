@@ -1,5 +1,11 @@
 # @cloudburn/sdk
 
+## 0.38.8
+
+### Patch Changes
+
+- [#378](https://github.com/towardsthecloud/cloudburn/pull/378) [`073099f`](https://github.com/towardsthecloud/cloudburn/commit/073099fa783c2a8fc703068539698a21d87f6588) Thanks [@devin-ai-integration](https://github.com/apps/devin-ai-integration)! - Update the AWS SDK clients used for live discovery and cost analysis.
+
 ## 0.38.7
 
 ### Patch Changes
