@@ -35,8 +35,6 @@ For documentation-only changes, run `pnpm docs:check && pnpm docs:test`; see the
 
 ## Project Boundaries
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full package graph and responsibility matrix.
-
 The dependency direction is `cli -> sdk -> rules` and `action -> sdk`. No reverse imports.
 
 ## Code Style

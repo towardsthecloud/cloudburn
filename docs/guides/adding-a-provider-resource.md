@@ -1,8 +1,12 @@
 # Adding a Provider Resource
 
-Use this guide when a new AWS service needs live discovery support. For static IaC datasets, use [adding-a-static-dataset.md](./adding-a-static-dataset.md).
+Use this guide when a new AWS service needs live discovery support. For static IaC datasets, add a loader to the
+[static registry](../../packages/sdk/src/providers/aws/static-registry.ts) with `datasetKey`, `sourceKinds`,
+`resourceTypes`, and `load`. The loader receives only the matched IaC resources, owns the Terraform and CloudFormation
+type strings, maps unresolved values to `null`, and precomputes `resourceId` and `location`. Keep service branching
+out of `runStaticScan` and rule files.
 
-See [`docs/architecture/live-scan.md`](../architecture/live-scan.md) for the full live scan engine flow. Before creating a new dataset, check whether the service already has one you can reuse or extend (see step 2 in [`adding-a-rule.md`](adding-a-rule.md)).
+The live scan flow starts in [`discoverAwsResources`](../../packages/sdk/src/providers/aws/discovery.ts). Before creating a new dataset, check whether the service already has one you can reuse or extend (see step 2 in [`adding-a-rule.md`](adding-a-rule.md)).
 
 ## 1. Pick a Dataset Key
 
@@ -65,18 +69,25 @@ adding service calls. The [EC2 loader](../../packages/sdk/src/providers/aws/reso
 per-run credentials, timeouts, retry handling, and shared service budgets.
 
 Propagate API failures to discovery orchestration. It records diagnostics and marks required evidence unavailable;
-returning an empty successful dataset can make a failed load appear to pass a rule.
+returning an empty successful dataset can make a failed load appear to pass a rule. Discovery evaluates a rule only in
+Regions where all its required datasets loaded. An account-scoped failure, or a failure in every attempted Region,
+makes the dataset unavailable and skips dependent rules.
 
 For CloudWatch-backed datasets, use `fetchCloudWatchSignals` from the
 [metric helper](../../packages/sdk/src/providers/aws/resources/cloudwatch.ts). Select a rolling or complete-day window
 explicitly with `cloudWatchWindow`; aggregation periods must not shift the observation window. Inspect evidence status
 through `getCompleteCloudWatchPoints`, then enforce the service's required interval coverage. Treat absent, partial,
 forbidden, and failed series as unknown. Do not fill sparse values with zero without a documented service guarantee.
+`Complete` means CloudWatch returned every point it has for the window, not that the service emitted a point in every interval. An absent series is `Missing`, a
+series without a status is `Unknown`, and a complete empty series is distinct from both. Average a statistic across
+buckets by dividing the summed `Sum` by the summed `SampleCount`, never by averaging per-bucket averages. The one
+sparse-metric exception is Lambda `Errors`: a complete empty series counts as zero only when complete, nonempty
+`Invocations` in the same window prove activity; missing or failed `Errors` stays unknown.
 
 Keep candidate identities when metrics are unknown, using nullable metric fields or a required base inventory dataset.
 Add `getLiveEvaluationCoverage` to dependent rules so those candidates remain visible in evaluation coverage. See the
-[rules architecture](../architecture/rules.md) for the pure coverage callback and the
-[SDK metric evidence contract](../architecture/live-metrics.md#cloudwatch-metric-evidence) for normalization and retries.
+[rule contracts](../../packages/rules/src/shared/metadata.ts) for the pure coverage callback and the
+[CloudWatch helper](../../packages/sdk/src/providers/aws/resources/cloudwatch.ts) for normalization and retries.
 
 ## 4. Register the Dataset in SDK Discovery
 
@@ -89,7 +100,8 @@ Update `packages/sdk/src/providers/aws/discovery-registry.ts` with:
 - `catalogQueries` for additional filtered catalog evidence requested through `context.listResourcesByFilter`
 - `schemaVersion` for normalized evidence shape and `loaderVersion` for collection semantics
 - `freshness.ttlMs` and `freshness.observation` matching the loader's actual observation window
-- `load` function
+- `load` function; omit `resourceTypes` for an account-scoped dataset, whose loader receives `[]` and runs once in a
+  single resolved Region (the first explicit target Region, otherwise the current Region) without regional fan-out
 - `toEvaluationResources` when callers need auditable discovery results
 
 ```ts
@@ -113,6 +125,8 @@ Declare derived dataset dependencies in the registry even when a loader already 
 Discovery resolves them before loading the derived dataset, includes their resource types in catalog selection,
 and fingerprints their evidence for cache invalidation. Unknown dependencies and cycles are rejected before loading.
 Keep optional rule evidence in `optionalDiscoveryDependencies`; it is distinct from a loader's required dependencies.
+An optional dependency loads only when another active rule requires that dataset, and its absence never makes the
+dependent rule `not_applicable`.
 For filtered Resource Explorer evidence, declare the exact `filterString`, `requiredViewProperties`, and `scope`
 in `catalogQueries`. Discovery resolves and fingerprints these queries before dataset cache lookup so a cached
 dataset cannot skip view authorization checks or catalog membership refresh. For example, the untagged-resource
@@ -196,7 +210,8 @@ pnpm verify
 ```
 
 Substitute the affected loader test when working on another service. Document IAM permissions for new API calls in the
-[SDK README](../../packages/sdk/README.md#live-discovery) and keep the [live scan architecture](../architecture/live-scan.md#live-scan)
-consistent with any new orchestration constraints.
+[SDK README](../../packages/sdk/README.md#live-discovery) and record new orchestration constraints in the
+[SDK README](../../packages/sdk/README.md#live-discovery) or
+[AWS request scheduling](../reference/aws-request-scheduling.md).
 
 For existing services such as S3, prefer extending the existing discovery dataset and hydrator instead of adding a second service-specific path for a closely related rule family.

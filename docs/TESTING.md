@@ -275,7 +275,9 @@ The [actionlint configuration](../.github/actionlint.yaml) temporarily filters o
 keyword diagnostic on the CI and release workflows. Other syntax, expression, action, and shell checks remain enabled.
 Remove the exceptions when actionlint supports GitHub's background-step syntax.
 
-Source tests resolve workspace source directly and can run without dependency builds. The `test:inputs` transit task propagates upstream source changes into downstream test cache keys without serializing their execution. Built CLI and installed-package suites depend on the CLI build, which depends on SDK/rules builds. Test fixture edits invalidate tests without rebuilding unchanged package output. See the [command reference](reference/commands.md) for task dependencies and cache policy.
+Source tests resolve workspace source directly and can run without dependency builds. The `test:inputs` transit task propagates upstream source changes into downstream test cache keys without serializing their execution. Built CLI and installed-package suites depend on the CLI build, which depends on SDK/rules builds. Test fixture edits invalidate tests without rebuilding unchanged package output. The [Turbo configuration](../turbo.json) defines task dependencies and cache policy. Changes to its `globalDependencies`
+files (`.nvmrc`, `tsconfig.base.json`, `biome.jsonc`, `pnpm-lock.yaml`, and the root `package.json`) invalidate every
+package task cache, so `--affected` selects every task.
 
 The action's `test:e2e` task adds the shared CLI fixtures to its inputs while retaining `$TURBO_DEFAULT$` for its own
 package files. The root `affectedUsingTaskInputs` flag also selects that task for fixture-only pull requests;

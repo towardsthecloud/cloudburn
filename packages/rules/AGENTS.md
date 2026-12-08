@@ -1,6 +1,6 @@
 # @cloudburn/rules
 
-For package assembly and evaluation contexts, read the [rules architecture](../../docs/architecture/rules.md).
+Rule contracts and evaluation contexts are documented in [shared metadata](src/shared/metadata.ts) TSDoc.
 The [package README](README.md) owns public rule-authoring usage.
 
 ## Rule Authoring

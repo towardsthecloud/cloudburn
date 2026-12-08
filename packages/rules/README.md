@@ -118,7 +118,7 @@ is not a required capability, even when another active rule causes that dataset 
 
 - Full docs: [cloudburn.io/docs](https://cloudburn.io/docs)
 - Rule reference: [docs/reference/rule-ids.md](https://github.com/towardsthecloud/cloudburn/blob/main/docs/reference/rule-ids.md)
-- Finding and recommendation metadata: [docs/reference/finding-shape.md](https://github.com/towardsthecloud/cloudburn/blob/main/docs/reference/finding-shape.md)
+- Finding and recommendation metadata: [packages/rules/src/shared/metadata.ts](https://github.com/towardsthecloud/cloudburn/blob/main/packages/rules/src/shared/metadata.ts)
 - Add a rule: [docs/guides/adding-a-rule.md](https://github.com/towardsthecloud/cloudburn/blob/main/docs/guides/adding-a-rule.md)
 
 ## License

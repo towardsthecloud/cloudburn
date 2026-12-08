@@ -1,13 +1,11 @@
 # @cloudburn/sdk
 
-For orchestration and package structure, read the [SDK architecture](../../docs/architecture/sdk.md). Live discovery
-is in the [live scan](../../docs/architecture/live-scan.md) and
-[live metric evidence](../../docs/architecture/live-metrics.md) pages.
-Use [adding a static dataset](../../docs/guides/adding-a-static-dataset.md) or
-[adding a provider resource](../../docs/guides/adding-a-provider-resource.md) for dataset changes.
-The [package README](README.md) owns public SDK usage and AWS permissions; the
-[config](../../docs/reference/config-schema.md), [finding](../../docs/reference/finding-shape.md), and
-[scan result](../../docs/reference/scan-result.md) references describe public shapes.
+Start at the [client facade](src/scanner.ts). Live discovery starts in [live orchestration](src/providers/aws/discovery.ts);
+static scans in [static orchestration](src/providers/aws/static.ts). The registries and the
+[public types](src/types.ts) record the contracts; [AWS request scheduling](../../docs/reference/aws-request-scheduling.md)
+and the [evidence cache](../../docs/reference/evidence-cache.md) hold the cross-cutting rules. For a new live dataset, follow
+[adding a provider resource](../../docs/guides/adding-a-provider-resource.md). The [package README](README.md) owns
+public SDK usage and AWS permissions.
 
 ## Public API
 
@@ -38,6 +36,12 @@ The [package README](README.md) owns public SDK usage and AWS permissions; the
 - Keep AWS static orchestration in `src/providers/aws/static.ts` (`loadAwsStaticResources`). Do not reintroduce hardcoded Terraform/CloudFormation/service branching in orchestration.
 - Keep AWS live orchestration in `src/providers/aws/discovery.ts` (`discoverAwsResources`). Do not reintroduce hardcoded resource/service branching in orchestration.
 - Do not add new account-wide per-service region fan-out discoverers.
+- Keep AWS client, request, cache, and discovery modules behind dynamic imports in `scanner.ts` so static scans, metadata
+  access, and config loading never load them. Check cancellation in each import continuation before starting work.
+- Keep live AWS imports deferred in both ESM and CommonJS: the build emits internal chunks, so publish the complete
+  `dist/` directory.
+- Seed the Resource Explorer catalog with `ListResources` filter strings, not `Search`, which caps results at 1,000.
+  Keep `MaxResults` at 999 so AWS reliably returns pagination tokens.
 - Keep user-facing CLI concerns out of the SDK.
 - Keep pure rule declarations, finding shapes, and authoring helpers in `rules`.
 

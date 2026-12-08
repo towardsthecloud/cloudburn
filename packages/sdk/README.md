@@ -82,7 +82,8 @@ cross-scan identity stability. Identity and precedence identify competing opport
 `opportunityId` values do not prove savings are additive. Only aggregate known, compatible currency/period/window
 figures after proving non-overlap, and report unpriced coverage separately. Preserve the full evidence envelope in
 stored results; formatted strings in this example are presentation only. See the
-[authoritative finding contract](../../docs/reference/finding-shape.md) for shapes and precedence rules.
+[finding types](../rules/src/shared/metadata.ts) TSDoc for shapes. Precedence rules are described under
+[Live discovery](#live-discovery).
 
 ## Getting Started
 
@@ -110,8 +111,10 @@ for (const providerGroup of result.providers) {
 ```
 
 Static scans recognize resource-local `cloudburn-ignore <rule-id> [reason]` and `cloudburn-ignore-all [reason]`
-comments in Terraform and CloudFormation YAML. Matches removed by these directives are retained in
-`result.suppressed`; active findings remain in `result.providers`.
+comments in Terraform and CloudFormation YAML; CloudFormation JSON has no comment syntax, so it cannot carry them. Matches removed by these directives are retained in
+`result.suppressed`; active findings remain in `result.providers`. Suppressed matches never count toward `result.policy` or the CLI
+`--fail-on` and `--exit-code` gates. Skipped-file diagnostics report only a relative path and a fixed reason; raw parser
+errors are discarded so they cannot expose source excerpts or absolute filesystem paths.
 
 Both modes accept a `failOn` threshold. When configured, the SDK evaluates it and exposes the effective threshold,
 qualifying finding count, and violation status on `result.policy`:
@@ -132,6 +135,9 @@ controls: an explicit `failOn` threshold, then `exitCode` as an any-finding poli
 evaluation reports state; it does not change the host process exit code.
 
 ### Live discovery
+
+Live scans need Resource Explorer access plus these read permissions for the selected rules' datasets:
+`application-autoscaling:DescribeScalableTargets`, `application-autoscaling:DescribeScalingPolicies`, `ce:GetCostAndUsage`, `ce:GetSavingsPlansCoverage`, `cloudfront:GetDistribution`, `cloudfront:ListDistributions`, `cloudtrail:DescribeTrails`, `cloudwatch:GetMetricData`, `cloudwatch:ListMetrics`, `compute-optimizer:GetLambdaFunctionRecommendations`, `config:DescribeConfigRules`, `config:DescribeConfigurationRecorders`, `config:DescribeConfigurationRecorderStatus`, `config:GetDiscoveredResourceCounts`, `config:ListConfigurationRecorders`, `config:ListDiscoveredResources`, `cost-optimization-hub:GetRecommendation`, `cost-optimization-hub:ListEnrollmentStatuses`, `cost-optimization-hub:ListRecommendations`, `dynamodb:DescribeTable`, `ecs:DescribeContainerInstances`, `ecs:DescribeServices`, `ec2:DescribeInstances`, `ec2:DescribeNatGateways`, `ec2:DescribeTransitGatewayAttachments`, `ec2:DescribeTransitGatewayVpcAttachments`, `ec2:DescribeVolumes`, `eks:ListNodegroups`, `eks:DescribeNodegroup`, `kms:DescribeKey`, `kms:GetKeyLastUsage`, `kms:ListAliases`, `kms:ListKeyRotations`, `lambda:ListFunctions`, `rds:DescribeDBInstances`, `route53:ListHealthChecks`, `route53:ListHostedZones`, `route53:ListResourceRecordSets`, `s3:GetLifecycleConfiguration`, `s3:GetIntelligentTieringConfiguration`, `sagemaker:DescribeEndpoint`, `sagemaker:DescribeEndpointConfig`, `sagemaker:DescribeNotebookInstance`, `secretsmanager:ListSecrets`.
 
 Use `initializeDiscovery()` first to set up AWS Resource Explorer. CloudBurn uses it to select catalog-backed resources; independent account collection can run alongside catalog preparation.
 
@@ -172,6 +178,13 @@ const result = await client.discover({
 
 An expired deadline rejects with `TimeoutError`; cancellation rejects with the signal's reason. Both stop work owned exclusively by that caller without returning partial results. A shared evidence refresh continues while another caller still needs it. Cancellation during initialization stops further setup work; mutations already accepted by AWS remain in place and a later initialization observes that state. AWS clients and lookup caches belong to their managed execution and are released when it ends.
 
+If the Resource Explorer catalog fails and the run also requested account-scoped datasets, discovery records one
+diagnostic, marks catalog-backed datasets unavailable (skipping their rules), and still evaluates the account-scoped
+datasets. When every requested dataset needs the catalog, the failure stays fatal so the actionable error reaches the
+user. A dataset with no catalog resource types loads once in a single resolved Region, the first explicit target Region
+or otherwise the current Region, without regional fan-out. Discovery evaluates a rule only in Regions where all its
+required datasets loaded; a dataset that fails in every attempted Region is unavailable and skips dependent rules.
+
 #### Discovery progress
 
 Pass `onProgress` to receive catalog, dataset, and provisional rule events while discovery runs:
@@ -201,8 +214,8 @@ types together. Cached types can become ready while unrelated cache misses are s
 
 Debug logging reports `sdk: live scan timing` with `firstRuleMs` and `totalMs`, measured from rule selection.
 `firstRuleMs` is `null` when no provisional evaluation was requested or emitted. The example above measures the entire
-public call, including setup, so its values can differ. See the [progress reference](../../docs/reference/scan-result.md#awsdiscoveryprogressevent)
-for the event fields and compatibility notes.
+public call, including setup, so its values can differ. See `AwsDiscoveryProgressEvent` in the [public types](src/types.ts)
+for the event fields.
 
 #### Reusable evidence
 
@@ -231,9 +244,9 @@ of older evidence until a complete refresh succeeds.
 Rules, configuration, and precedence run again on every scan. `evidence` reports source, collection/observation times,
 completeness, and resource-level assessed/unknown coverage. Initial freshness policies are tunable proposals:
 catalogs 3 minutes, inventory 10 minutes, activity 5 minutes, billing/recommendations 6 hours, and public pricing 12 hours.
-Some datasets use complete days or months; rolling windows align to freshness intervals. See the
-[cache reference](../../docs/reference/evidence-cache.md) for exact scope, freshness tradeoffs, cancellation,
-local leases, limits, and the `EvidenceCacheStore` contract for hosted consumers.
+Some datasets use complete days or months; rolling windows align to freshness intervals. See
+[evidence cache](../../docs/reference/evidence-cache.md) for freshness, refresh ownership, authorization scope, and
+hosted-store obligations, and the [cache stores](src/evidence-cache.ts) source for the `EvidenceCacheStore` contract.
 
 #### Request scheduling and service coverage
 
@@ -243,8 +256,8 @@ isolated in-memory limits for that run. Shared coordination requires writable lo
 or `~/.cache/cloudburn/aws-admission-v1`, with a shared temporary-directory fallback when a new default cache cannot be
 created. A temporary directory owned by another user is ignored. Set `CLOUDBURN_AWS_ADMISSION_DIR` to choose a shared writable path for containers or other constrained environments.
 Existing state errors fail without bypassing coordination. `CLOUDBURN_AWS_QUOTA_OVERRIDES` accepts JSON policies such as
-`{"logs:DescribeLogStreams":{"ratePerSecond":5,"burst":1}}`. See [AWS request scheduling](../../docs/reference/aws-request-scheduling.md)
-for defaults, retry behavior, telemetry, and coordination limits.
+`{"logs:DescribeLogStreams":{"ratePerSecond":5,"burst":1}}`. See [AWS request scheduling](../../docs/reference/aws-request-scheduling.md) for quota identity, retries, cleanup, and
+supported topologies, and the [request policies](src/providers/aws/request-policy.ts) for defaults.
 
 Status inspects up to 5 regions concurrently and returns regions sorted by name. Regional status probes make at most
 2 attempts so persistent throttling or transport failures yield status evidence promptly. Initialization retains its existing
@@ -281,8 +294,12 @@ completed live rule. Shared resource sets are emitted once and referenced by rul
 represented as `triggered`, `passed`, `unknown`, or `not_applicable`; unresolved and skipped rules include a reason.
 Metric-dependent rules include per-rule `coverage.assessed` and `coverage.unknown` resource identities. A triggered
 result can retain unknown resources, and primary resource sets are not a guarantee of complete assessment. Applications
-that validate status strings must accept `unknown`. The [result reference](../../docs/reference/scan-result.md) describes
-coverage and nullable metric fields.
+that validate status strings must accept `unknown` and inspect `coverage` before treating a triggered result as fully
+assessed. Custom static rules must not treat a null `hasVpc` or `hasLifecyclePolicy` as `false`. The
+[public types](src/types.ts) describe coverage and nullable metric fields. Account-scoped and global resources report `region: 'global'`. When a
+required dataset fails in a Region, that Region is excluded from the rule's resource set and the rule reports `unknown`
+rather than `passed`, even if no resource identity could be hydrated there. A required dataset that fails everywhere
+makes the rule `not_applicable`.
 Rule entries also carry generic rule and service metadata so callers can select checks and build their own product
 views without re-querying AWS or maintaining a second copy of rule descriptions.
 
@@ -294,16 +311,24 @@ and `opportunityId` identity keys: `resourceKey` identifies the provider/account
 `opportunityId` adds the action. Cross-rule precedence compares complete computed opportunity identities, so a
 different action or scope on the same resource is preserved. Legacy findings without a `recommendation` object can
 participate using complete scope fields; an explicit provenance-only recommendation without `opportunityId` skips
-precedence. Evaluation resource sets record pre-precedence evidence and are not totals. The [finding reference](../../docs/reference/finding-shape.md#findingrecommendation)
-documents the exact fields and precedence table.
+precedence. Evaluation resource sets record pre-precedence evidence and are not totals. A recommendation whose ARN account or Region conflicts with the finding scope, or whose resource ID and ARN disagree
+after canonicalization, keeps its provenance but gets no identity keys and never replaces the displayed `resourceId`;
+Lambda version and alias qualifiers are ignored for that comparison. The same holds when account, Region, resource type,
+ID, or action is missing: the match is retained and is never deduplicated, suppressed, or used to suppress. ECS service
+identity must be cluster-qualified (`cluster/service`); a bare service name matches a qualified one only for evidence
+comparison and never supplies identity on its own. See [finding precedence](src/engine/finding-precedence.ts) for the
+implementation.
 
 Findings and evaluation resources can also carry optional `impact` metadata: `currentCost` and `potentialSavings` are
 independently tagged `FinancialEvidence` values — `estimated` for modeled figures (Hub recommendations and the AWS
 Config recording-frequency projection are both modeled), `exact` for measured or billed evidence, or `unknown` with a
 `reason` when the source did not supply a usable amount. An unknown amount is absent rather than zero, and the
 optional `window` mirrors only source-reported observation boundaries or lookback durations. Hub financial fields are
-nullable, so absent money never invalidates an otherwise complete recommendation. The SDK never aggregates or
-converts these values; see [finding-shape.md](../../docs/reference/finding-shape.md#findingimpact) for the exact
+nullable, so absent money never invalidates an otherwise complete recommendation. For Hub recommendations, `window.lookbackDays`
+comes only from `costCalculationLookbackPeriodInDays`; the recommendation-generation lookback is never an impact window,
+and `window.start` and `window.end` are never inferred from a lookback or refresh timestamp. A Hub purchase
+recommendation's `currentCost` is the eligible usage the commitment would cover, not the account or resource bill. The SDK never aggregates or
+converts these values; see the [impact helper](../rules/src/shared/impact.ts) for the exact
 semantics.
 
 Every live `discover()` result also reports `capabilities`: a read-only readiness projection for the AWS capabilities
@@ -311,8 +336,10 @@ the selected rules require. Each outcome reports `available`, `partial`, `unavai
 machine-readable reasons such as `not-enrolled`, `aggregator-required`, or `data-unavailable`, scoped to the account,
 the Regions that produced evidence, or `all-regions` when an all-Region target produced no observed regional evidence.
 Degraded scans — for example, one denied Cost Explorer dataset beside a successful one — report `partial` instead of
-hiding the failure. The projection never enrolls an account, updates Resource Explorer views, or
-adds readiness probes; callers own setup UI and enrollment workflows. The [result reference](../../docs/reference/scan-result.md#awscapabilityoutcome)
+hiding the failure. If a Resource Explorer catalog failure stops a capability's dataset from running, its outcome is
+`unavailable` with `dataset-unavailable`; the original failure stays in `result.diagnostics` and does not imply an
+enrollment or permission problem. The projection never enrolls an account, updates Resource Explorer views, or
+adds readiness probes; callers own setup UI and enrollment workflows. The [capability projection](src/providers/aws/capabilities.ts)
 describes the exact shape, statuses, reasons, and scopes.
 
 Match outcomes by capability *and* scope, not capability alone: a `recommendation-source` outcome can coexist with a
@@ -349,8 +376,9 @@ eligible above-threshold review, discovery emits a diagnostic and reports the ru
 `CLDBRN-AWS-ELB-5` evaluates HTTP request activity for Application Load Balancers and Classic Load Balancers with
 HTTP/HTTPS listeners only. Network, Gateway, and Classic TCP/SSL or unverified listeners remain in unknown coverage
 unless an empty-target cleanup rule already covers them. Missing or incomplete daily metrics cannot produce an idle
-finding. See [ELB inventory and request activity](../../docs/architecture/live-metrics.md#elb-inventory-and-request-activity)
-for metric contracts and inventory reuse.
+finding. Classic `RequestCount` counts connections for TCP listeners, so only HTTP/HTTPS-only listener sets are assessed;
+Network and Gateway flow counts have no established idle threshold and are never stored as HTTP request counts. The
+[load balancer loaders](src/providers/aws/resources/elbv2.ts) implement this.
 
 `CLDBRN-AWS-KMS-1` reports a regional count of enabled customer-managed keys, the previous-full-month creation count,
 the UTC window boundaries, estimated monthly storage cost, repeated alias-pattern hashes, multi-Region and rotation
@@ -411,7 +439,12 @@ evaluation evidence preserves account and Region, resource ID and ARN when AWS p
 estimated savings and percentage, currency, implementation effort, restart and rollback flags, source, refresh time,
 term, payment option, and the resource-type-specific purchase configuration. Repeated summaries are loaded once only
 when account, Region, resource type, resource ID, ARN, action, and recommendation ID all match. Reused IDs in
-different scopes are loaded separately.
+different scopes are loaded separately. Detail enrichment never overrides a known summary value, including zero. A
+detail whose recommendation ID, account, Region, action, resource types, source, refresh time, effort, restart, or
+rollback flag conflicts with its summary drops that recommendation, which the dataset then reports through an
+incomplete-evidence diagnostic; a currency-only conflict ignores the detail's financial values. Missing or non-finite
+money normalizes to unknown impact instead of rejecting the recommendation. A reservation recommendation whose summary
+Region differs from its purchase-configuration Region gets no identity keys.
 A Hub finding is suppressed only when an enabled native CloudBurn rule actually reports the same resource
 namespace and identity for the same reservation purchase action with direct service evidence. The presence of a native
 rule in the catalog is not enough. This precedence is declared by rule metadata rather than AWS-specific engine policy, and evaluation evidence
@@ -468,7 +501,7 @@ account identity also uses `sts:GetCallerIdentity`. CloudBurn never changes enro
 currency, implementation effort, restart, rollback, source, and refresh evidence. Missing required configuration,
 identity, or operational data makes evaluation `not_applicable`; an enrolled account with a successful empty
 response passes. Missing financial values remain valid as unknown impact. The
-[scan result reference](../../docs/reference/scan-result.md) lists each configuration contract.
+[public types](src/types.ts) list each configuration contract.
 
 Enabled native EBS and RDS storage generation rules take precedence for the same account, Region, resource, and
 storage upgrade. RDS compute and storage findings use distinct namespaces. EC2 family preferences do not establish
@@ -530,7 +563,6 @@ The `CloudBurnClient` also exposes helper methods:
 ## Docs
 
 - Full docs: [cloudburn.io/docs](https://cloudburn.io/docs)
-- Architecture overview: [docs/ARCHITECTURE.md](https://github.com/towardsthecloud/cloudburn/blob/main/docs/ARCHITECTURE.md)
 - Rule reference: [docs/reference/rule-ids.md](https://github.com/towardsthecloud/cloudburn/blob/main/docs/reference/rule-ids.md)
 
 ## License

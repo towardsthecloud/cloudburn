@@ -193,7 +193,7 @@ The CLI targets one region at a time. Multi-region discovery remains available t
 `CLDBRN-AWS-TAGGING-1` is opt-in and requires an accessible Resource Explorer aggregator; a local-only setup cannot run account-wide tagging discovery.
 Use `--debug` to relay SDK and provider execution trace details to `stderr` while keeping normal command output on `stdout`.
 
-Generate a starter config with `cloudburn config --init`. Full details in the [config reference](docs/reference/config-schema.md).
+Generate a starter config with `cloudburn config --init`. Print the starter template with `cloudburn config --print-template`; the [config loader](packages/sdk/src/config/) owns the schema, defaults, and validation.
 
 ## AWS Permissions
 

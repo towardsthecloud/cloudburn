@@ -33,6 +33,12 @@ pnpm test:e2e
 pnpm test:packages
 ```
 
+Run `node scripts/benchmark-startup.mjs [samples]` after `pnpm exec turbo run build --force` to measure startup. Compare
+only runs on the same Node version, machine, fixtures, sample count, and script; the minimum is 15 samples and the
+default 20. Timings describe one machine and are not CI gates. The untimed module counts show that CLI startup, static
+scans, and SDK imports load no `@aws-sdk` files, and package tests guard that structure. Counts are distinct loaded
+file URLs, so bundled source modules count as their emitted file.
+
 Package names are `cloudburn`, `@cloudburn/action`, `@cloudburn/mcp`, `@cloudburn/vscode`, `@cloudburn/sdk`, and `@cloudburn/rules`.
 For action input, comment, or bundle changes, start with the [action package instructions](../../packages/action/AGENTS.md).
 For MCP tools, the skill, or plugin manifests, start with the [MCP package instructions](../../packages/mcp/AGENTS.md).
@@ -40,6 +46,7 @@ For editor scans, diagnostics, or VSIX packaging, use the [VS Code package instr
 [extension setup](../../packages/vscode/README.md), and [extension packaging](releasing.md#vs-code-extension).
 Packaging requires the global `vsce` CLI. Linux editor tests need `xvfb-run`; the runner downloads its pinned VS Code
 unless `CLOUDBURN_VSCODE_EXECUTABLE` selects an installed one.
+Coverage is opt-in, with no root script: run `pnpm --filter <package> exec vitest run --coverage` for one package.
 To try a local server build in an agent, register `node <repository>/packages/mcp/dist/cli.js` as an MCP server.
 For release recovery changes, use the [release guide](releasing.md#recover-published-release-follow-up-steps) and
 `pnpm release:test`; its Git remotes and GitHub responses are local test fixtures.
@@ -58,5 +65,5 @@ documentation and boundary checks and all test suites; do not repeat included ch
 failure or concern. Focused tests run during development need not be run again separately after that gate.
 
 `pnpm verify` runs documentation checks, package boundaries, lint, typecheck, and all tests, including release recovery,
-built CLI/action, and installed-package checks. The installed-package suite needs public npm registry access; all AWS discovery responses are synthetic. See the [testing strategy](../TESTING.md) and [command
-reference](../reference/commands.md) for narrower commands and side effects.
+built CLI/action, and installed-package checks. The installed-package suite needs public npm registry access; all AWS discovery responses are synthetic. See the [testing strategy](../TESTING.md) for narrower commands, and the [root manifest](../../package.json) and
+[Turbo configuration](../../turbo.json) for task dependencies, caching, and side effects.

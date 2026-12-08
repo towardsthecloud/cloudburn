@@ -14,7 +14,9 @@ scanning, rule selection, configuration, and suppressions remain in the CLI/SDK.
   responses and subprocess failures that real healthy CLI fixtures cannot reproduce.
 - [README](README.md) is the Marketplace listing and owns user setup, commands, and settings. The
   [release guide](../../docs/guides/releasing.md#vs-code-extension) owns VSIX packaging and publishing;
-  [Testing](../../docs/TESTING.md) owns the test strategy; [generated files](../../docs/reference/generated-files.md)
-  owns bundle and license generation.
+  [Testing](../../docs/TESTING.md) owns the test strategy.
+- The source [icon](icon.png) is CloudBurn's orange flame-and-cloud mark on a full-square horizontal `#E0F5FE` to
+  `#FFDDD4` gradient with centered padding and no text, borders, or shadows, matching the publisher's existing
+  Marketplace icons. It is kept in the repository so packaging depends on no website or other extension repository.
 - Marketplace publication is separate from npm releases. Do not publish during feature work; see
   [releasing](../../docs/guides/releasing.md#vs-code-extension).

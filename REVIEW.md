@@ -9,10 +9,15 @@ owns its details.
   options and exit codes, `action.yml` inputs and outputs); a wrong verdict (false finding, missed finding, or a pass
   on unknown evidence); reuse of stale cached evidence; unexpected or repeated billable AWS calls; untrusted input
   reaching the action's PR output or the privileged release workflow; release tags or releases at the wrong commit.
-- **Nit at most:** missing TSDoc on exports, naming, and documentation wording that does not change a contract.
+- **Nit at most:** missing TSDoc on public library exports, naming, and documentation wording that does not change
+  a contract.
 
 ## Always check
 
+- **No added code comments.** Flag every comment a change adds, in source, tests, scripts, configuration, and
+  workflows. Tool directives such as `biome-ignore`, `@ts-expect-error`, and shebangs are exempt, and so is TSDoc on
+  the public API of the published libraries (the exports of `packages/sdk/src/index.ts` and
+  `packages/rules/src/index.ts`). A fact the code can't show belongs in the owning page under `docs/`.
 - **Rule IDs are immutable.** Under `packages/rules/src/aws/`, never renumber, reuse, or reassign an ID, even after
   removing a rule. Configuration, consumer profiles, and scan manifests pin IDs; the metadata test checks only
   uniqueness. See [rule ID compatibility](docs/reference/rule-ids.md#compatibility-status).
@@ -26,16 +31,15 @@ owns its details.
 - **Unknown evidence stays unknown.** Missing, partial, failed, or unresolved evidence must surface as nullable
   values and `unknown` coverage (`getLiveEvaluationCoverage`), never as zero, `assessed`, or `passed`. Metric windows
   must match the declared `freshness.observation` window, which uses complete UTC days for daily lookbacks. See
-  [live metric evidence](docs/architecture/live-metrics.md#cloudwatch-metric-evidence).
+  [adding a provider resource](docs/guides/adding-a-provider-resource.md).
 - **Identity fails closed.** In `packages/rules/src/aws/resource-identity.ts`, `packages/rules/src/shared/`, the Cost
   Optimization Hub loader and rules, and `packages/sdk/src/engine/finding-precedence.ts`, contradictory or malformed
   IDs, ARNs, accounts, or Regions must drop `resourceKey` and `opportunityId` and keep provenance only. Otherwise
   precedence suppresses a real native finding. Tie-breaks use UTF-16 code-unit order, and freshness timestamps need
-  an explicit timezone. See [finding identity](docs/reference/finding-shape.md#findingrecommendation).
+  an explicit timezone. See the [SDK README](packages/sdk/README.md#live-discovery).
 - **Public shapes are additive and documented.** `ScanResult` is also the output of `cloudburn --format json`. A
   change to exported SDK types, result fields, CLI options, or exit codes must be additive and must update
-  the [finding](docs/reference/finding-shape.md) or [scan result](docs/reference/scan-result.md) reference and the
-  affected package README in the same pull request.
+  the TSDoc on the changed type and the affected package README in the same pull request.
   If a pull request deletes a test, check that the contract it covered is still tested elsewhere.
 - **Action output treats PR content as untrusted.** In `packages/action/src/`, escape PR-controlled text such as
   file paths and diagnostics before it goes into comments or summaries. Update only marker comments written by the
@@ -61,7 +65,7 @@ owns its details.
 
 - Precedence output is sorted deterministically and does not preserve rule or evaluator order. The precedence graph
   is opportunity-local, so A→B→C does not suppress C when B has no match for that opportunity
-  ([cross-rule precedence](docs/reference/finding-shape.md#cross-rule-precedence)).
+  ([finding precedence](packages/sdk/src/engine/finding-precedence.ts)).
 - `findingCount` in `evaluations.rules` counts findings before precedence, so it can exceed what remains under
   `providers`.
 - A `recommendation` without `opportunityId` skips precedence on purpose; the SDK never rebuilds identity from
@@ -79,7 +83,7 @@ owns its details.
 ## Do not report
 
 - Generated output: `packages/*/dist/`, `pnpm-lock.yaml`, and package versions and `CHANGELOG.md` files written
-  by Changesets ([generated files](docs/reference/generated-files.md)).
+  by Changesets.
 - Files of upstream skills listed in `skills-lock.json`; the skills CLI owns them.
 - Issues that CI already catches: Biome lint and formatting, typecheck, `turbo boundaries` import direction,
   `pnpm docs:check` links and aliases, the metadata test (unique IDs, evaluator modes, declared dataset reads,
