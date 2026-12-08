@@ -237,11 +237,16 @@ pnpm verify
 `docs:test` exercises `scripts/check-docs.mjs` through its process exit status and diagnostics with isolated fixtures,
 and `scripts/check-owning-pages.mjs` against temporary Git branches and pull request descriptions. The live `docs:check`
 validates required entry points, root and package instruction aliases, repository-contained local links, heading
-fragments, reference-style definitions and uses, code-example exclusion, canonical page reachability, and the root
-`AGENTS.md` line budget. It skips Git-ignored `dist`, `.turbo`, and `coverage` output, whose staged copies such as the
+fragments, reference-style definitions and uses, code-example exclusion, canonical page reachability, unpadded
+tables, and the root `AGENTS.md` line budget. It skips Git-ignored `dist`, `.turbo`, and `coverage` output, whose staged copies such as the
 packaged VS Code README carry links that resolve only after publishing.
 
 ## CI and task caching
+
+`pnpm repo:test` checks repository policies that reviewers would otherwise catch by reading: changesets bump only
+`patch` or `minor`, the action and MCP server pin the SDK with `workspace:*`, test fixtures use synthetic AWS account
+IDs, and the VS Code extension imports the SDK for types only. The action's manifest test keeps the `action.yml`
+description within Marketplace's 125-character limit.
 
 `pnpm release:test` executes the extension release guard against local Git fixtures, including matching versions,
 main ancestry, tag targets, and rejected branch dispatches. Recovery tests select and tag extension-only private
