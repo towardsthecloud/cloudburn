@@ -10,12 +10,12 @@ live AWS resources after deployment with the same rule catalog. Every scan is re
 
 ## Choose the scan
 
-| Situation                                                                       | Use                | AWS access              |
-| ------------------------------------------------------------------------------- | ------------------ | ----------------------- |
-| Terraform (`.tf`) or CloudFormation (`.yaml`, `.yml`, `.json`) in the workspace | `scan_iac`         | None                    |
-| Deployed resources in an AWS account                                            | `discover`         | Ambient AWS credentials |
-| `discover` reports missing or partial Resource Explorer setup                   | `discovery_status` | Ambient AWS credentials |
-| Which rules exist, or what a rule ID means                                      | `list_rules`       | None                    |
+| Situation | Use | AWS access |
+| --- | --- | --- |
+| Terraform (`.tf`) or CloudFormation (`.yaml`, `.yml`, `.json`) in the workspace | `scan_iac` | None |
+| Deployed resources in an AWS account | `discover` | Ambient AWS credentials |
+| `discover` reports missing or partial Resource Explorer setup | `discovery_status` | Ambient AWS credentials |
+| Which rules exist, or what a rule ID means | `list_rules` | None |
 
 Prefer `scan_iac` when the user is changing IaC. Use `discover` only when the user asks about deployed
 resources, because it reads the account and region selected by the credentials the MCP server started with.

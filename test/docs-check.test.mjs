@@ -198,6 +198,41 @@ test('does not treat an unused reference definition as a reachability edge', asy
   assert.match(result.stderr, /docs\/orphan\.md: canonical Markdown page is not reachable/);
 });
 
+const checkLinkedPage = async (root, name, contents) => {
+  await writeFile(join(root, 'docs', name), contents);
+  await writeFile(join(root, 'docs/README.md'), `${await readFile(join(root, 'docs/README.md'), 'utf8')}\n[Page](${name})\n`);
+  return runChecker(root);
+};
+
+test('rejects a Markdown table with column padding', async () => {
+  const root = await createFixtureRepository();
+
+  const result = await checkLinkedPage(root, 'padded.md', '| Name   | Value |\n| ------ | ----- |\n| a      | b     |\n');
+
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /docs\/padded\.md:1: table has column padding/);
+  assert.match(result.stderr, /docs\/padded\.md:2: table has column padding/);
+});
+
+test('accepts compact tables, including code cells and tables in code blocks', async () => {
+  const root = await createFixtureRepository();
+  const compact = '| Name | Value |\n| --- | :---: |\n| `a` | |\n\n```md\n| padded   | table |\n```\n\n    | indented   | code |\n';
+
+  const result = await checkLinkedPage(root, 'compact.md', compact);
+
+  assert.equal(result.code, 0, result.stderr);
+});
+
+test('exempts paths that the rumdl configuration excludes', async () => {
+  const root = await createFixtureRepository();
+  await writeFile(join(root, '.rumdl.toml'), 'exclude = ["CHANGELOG.md"]\n');
+  await writeFile(join(root, 'docs/CHANGELOG.md'), '| Name   | Value |\n');
+
+  const result = await checkLinkedPage(root, 'notes.md', '[Changelog](CHANGELOG.md)\n');
+
+  assert.equal(result.code, 0, result.stderr);
+});
+
 test('rejects a root AGENTS.md over 150 lines', async () => {
   const root = await createFixtureRepository();
   await writeFile(join(root, 'AGENTS.md'), Array.from({ length: 151 }, (_, index) => `line ${index + 1}`).join('\n'));

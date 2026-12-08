@@ -40,12 +40,12 @@ Requires Node.js 24 or later.
 
 ## Tools
 
-| Tool               | Purpose                                                                   | AWS access              |
-| ------------------ | ------------------------------------------------------------------------- | ----------------------- |
-| `scan_iac`         | Scan a Terraform file, CloudFormation template, or directory              | None                    |
-| `discover`         | Evaluate live resources in one AWS region                                 | Read-only API calls     |
-| `discovery_status` | Show AWS Resource Explorer index status across regions                    | Read-only API calls     |
-| `list_rules`       | List built-in rules, optionally filtered by service, source, and severity | None                    |
+| Tool | Purpose | AWS access |
+| --- | --- | --- |
+| `scan_iac` | Scan a Terraform file, CloudFormation template, or directory | None |
+| `discover` | Evaluate live resources in one AWS region | Read-only API calls |
+| `discovery_status` | Show AWS Resource Explorer index status across regions | Read-only API calls |
+| `list_rules` | List built-in rules, optionally filtered by service, source, and severity | None |
 
 `scan_iac` and `discover` accept `configPath`, `enabledRules`, `disabledRules`, and `services`, like the CLI's
 `--config`, `--enabled-rules`, `--disabled-rules`, and `--service` flags. `discover` also accepts `region`,
