@@ -40,29 +40,29 @@ Fail the job when findings at or above a severity exist:
 
 The inputs mirror the `cloudburn scan` flags.
 
-| Input            | Description                                                              | Default               |
-| ---------------- | ------------------------------------------------------------------------ | --------------------- |
-| `path`           | Terraform file, CloudFormation template, or directory to scan            | `.`                   |
-| `config`         | Explicit CloudBurn config file to load (implicit discovery is off in CI) |                       |
-| `enabled-rules`  | Comma-separated rule IDs to enable; when set, only these rules run       |                       |
-| `disabled-rules` | Comma-separated rule IDs to disable from the AWS Core preset             |                       |
-| `service`        | Comma-separated services to include in the scan rule set                 |                       |
-| `fail-on`        | Fail for findings at or above `high`, `medium`, or `low`                 |                       |
-| `exit-code`      | Fail when any finding exists                                             | `false`               |
-| `annotations`    | Emit inline annotations for findings with a source location              | `true`                |
-| `comment`        | Post or update a sticky findings comment on `pull_request` events        | `true`                |
-| `header`         | Heading used for the step summary and sticky comment                     | `## CloudBurn scan`   |
-| `token`          | GitHub token used to post the pull request comment                       | `${{ github.token }}` |
+| Input | Description | Default |
+| --- | --- | --- |
+| `path` | Terraform file, CloudFormation template, or directory to scan | `.` |
+| `config` | Explicit CloudBurn config file to load (implicit discovery is off in CI) | |
+| `enabled-rules` | Comma-separated rule IDs to enable; when set, only these rules run | |
+| `disabled-rules` | Comma-separated rule IDs to disable from the AWS Core preset | |
+| `service` | Comma-separated services to include in the scan rule set | |
+| `fail-on` | Fail for findings at or above `high`, `medium`, or `low` | |
+| `exit-code` | Fail when any finding exists | `false` |
+| `annotations` | Emit inline annotations for findings with a source location | `true` |
+| `comment` | Post or update a sticky findings comment on `pull_request` events | `true` |
+| `header` | Heading used for the step summary and sticky comment | `## CloudBurn scan` |
+| `token` | GitHub token used to post the pull request comment | `${{ github.token }}` |
 
 ## Outputs
 
-| Output             | Description                                             |
-| ------------------ | ------------------------------------------------------- |
-| `findings-count`   | Number of active findings                               |
-| `suppressed-count` | Findings suppressed by `cloudburn-ignore` comments      |
-| `failed`           | `true` when the active fail policy tripped              |
-| `result-file`      | Path to the full scan result JSON                       |
-| `markdown`         | Rendered markdown report of the scan                    |
+| Output | Description |
+| --- | --- |
+| `findings-count` | Number of active findings |
+| `suppressed-count` | Findings suppressed by `cloudburn-ignore` comments |
+| `failed` | `true` when the active fail policy tripped |
+| `result-file` | Path to the full scan result JSON |
+| `markdown` | Rendered markdown report of the scan |
 
 ## Examples
 

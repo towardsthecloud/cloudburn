@@ -249,6 +249,27 @@ for (const [markdownPath, { lines }] of markdownDocuments) {
   }
 }
 
+const rumdlConfig = resolve(repositoryRoot, '.rumdl.toml');
+const rumdlExcludes = (await exists(rumdlConfig))
+  ? [...((await readFile(rumdlConfig, 'utf8')).match(/^exclude\s*=\s*\[([\s\S]*?)\]/m)?.[1] ?? '').matchAll(/"([^"]+)"/g)].map(([, path]) => path)
+  : [];
+const excludedByRumdl = (label) =>
+  rumdlExcludes.some((path) => label === path || label.startsWith(`${path}/`) || label.endsWith(`/${path}`));
+const tableRowOutsideIndentedCode = /^ {0,3}\|/;
+const compactSeparator = /^\|(?: :?-{3}:? \|)+$/;
+const paddedCell = /(?<!\\)\| {2,}|\S {2,}(?<!\\)\|/;
+for (const [markdownPath, { contents, lines }] of markdownDocuments) {
+  if (excludedByRumdl(displayPath(markdownPath))) continue;
+  for (const [index, line] of contents.split('\n').entries()) {
+    if (!tableRowOutsideIndentedCode.test(lines[index] ?? '')) continue;
+    const row = line.trim();
+    const separator = /^\|(?:\s*:?-{3,}:?\s*\|)+$/.test(row);
+    if (separator ? !compactSeparator.test(row) : paddedCell.test(row)) {
+      diagnostics.push(`${displayPath(markdownPath)}:${index + 1}: table has column padding; write | a | b | and | --- |`);
+    }
+  }
+}
+
 const rootAgents = resolve(repositoryRoot, 'AGENTS.md');
 const rootAgentsDocument = markdownDocuments.get(rootAgents);
 if (rootAgentsDocument) {

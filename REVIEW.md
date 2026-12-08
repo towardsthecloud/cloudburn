@@ -83,7 +83,9 @@ owns its details.
 - Files of upstream skills listed in `skills-lock.json`; the skills CLI owns them.
 - Issues that CI already catches: Biome lint and formatting, typecheck, `turbo boundaries` import direction,
   `pnpm docs:check` links and aliases, the metadata test (unique IDs, evaluator modes, declared dataset reads,
-  multi-dataset coverage hooks), and the action bundle test (no AWS SDK or Smithy in the static bundle).
+  multi-dataset coverage hooks), the action bundle test (no AWS SDK or Smithy in the static bundle), the action
+  manifest test (Marketplace description length), and `pnpm repo:test` (changeset bump levels, `workspace:*` SDK pins,
+  synthetic fixture account IDs, type-only SDK imports in the VS Code extension).
 - A failure that needs two or more independent unlikely events, or pre-existing behavior in code the pull request
   doesn't change, unless the consequence is a wrong verdict, untrusted input reaching PR output or the release
   workflow, or a release at the wrong commit.

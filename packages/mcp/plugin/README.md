@@ -42,12 +42,12 @@ The skill falls back to the `cloudburn` CLI when the MCP tools are not installed
 
 The MCP server runs locally over stdio and exposes four read-only tools:
 
-| Tool               | What it does                                             | Network access                                |
-| ------------------ | -------------------------------------------------------- | --------------------------------------------- |
-| `scan_iac`         | Scans Terraform and CloudFormation files you point it at | None                                          |
-| `discover`         | Evaluates live resources in one AWS region               | Read-only AWS API calls with your credentials |
-| `discovery_status` | Reports AWS Resource Explorer index status               | Read-only AWS API calls with your credentials |
-| `list_rules`       | Lists built-in CloudBurn rules                           | None                                          |
+| Tool | What it does | Network access |
+| --- | --- | --- |
+| `scan_iac` | Scans Terraform and CloudFormation files you point it at | None |
+| `discover` | Evaluates live resources in one AWS region | Read-only AWS API calls with your credentials |
+| `discovery_status` | Reports AWS Resource Explorer index status | Read-only AWS API calls with your credentials |
+| `list_rules` | Lists built-in CloudBurn rules | None |
 
 `npx` downloads `@cloudburn/mcp` and its dependencies from the npm registry on first use. Live discovery talks only
 to AWS endpoints and caches collected evidence under `$XDG_CACHE_HOME/cloudburn/evidence` or

@@ -8,16 +8,17 @@ dependencies and caching. Package manifests own the scripts that Turbo invokes.
 | `pnpm dev` | Run package watch tasks | Persistent and uncached |
 | `pnpm build` | Build all packages | Produces package `dist/` directories |
 | `pnpm typecheck` | Type-check package sources and tests | Depends on upstream builds |
-| `pnpm test` | Run documentation, release, source, CLI/action, and installed-package tests | Artifact suites build their dependencies |
+| `pnpm test` | Run documentation, release, repository policy, source, CLI/action, and installed-package tests | Artifact suites build their dependencies |
 | `pnpm test:e2e` | Run the built CLI and action against real template fixtures | Builds tested packages and dependencies; does not contact AWS |
 | `pnpm test:packages` | Install local package archives and verify public entry points | Builds packages; requires public npm access; uncached; never publishes |
 | `pnpm lint` | Check package source and tests with Biome | Read-only |
 | `pnpm lint:fix` | Apply Biome fixes | Mutates files and is uncached |
-| `pnpm docs:check` | Check the repository knowledge system | Validates links, fragments, aliases, reachability, and entry points |
+| `pnpm docs:check` | Check the repository knowledge system | Validates links, fragments, aliases, reachability, entry points, and unpadded tables |
 | `pnpm docs:test` | Test the documentation and owning-pages checker CLIs | Uses dependency-free `node:test` fixtures |
 | `pnpm release:test` | Test changelog lookups, GitHub links, and selective release recovery | Uses synthetic HTTP responses and temporary local Git remotes; never publishes packages |
+| `pnpm repo:test` | Test repository policies | Changeset bump levels, SDK `workspace:*` pins, synthetic fixture account IDs, type-only SDK imports in the extension |
 | `pnpm exec turbo boundaries` | Enforce `cli`/`action -> sdk -> rules` | This is the supported boundary command |
-| `pnpm verify:repo` | Run documentation checks/tests, release tests, and package boundaries | Always runs repository checks; no affected-package filtering |
+| `pnpm verify:repo` | Run documentation checks/tests, release and repository policy tests, and package boundaries | Always runs repository checks; no affected-package filtering |
 | `pnpm verify:packages` | Run package lint, typecheck, source, E2E, and installed-package tests | Turbo owns dependencies; accepts `--affected` and `--concurrency` |
 | `pnpm verify` | Run repository checks followed by package verification | Full local gate; forwards flags such as `--affected` to package tasks |
 | `pnpm clean` | Remove package build output | Destructive only to generated `dist/` output |

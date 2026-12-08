@@ -69,12 +69,12 @@ CloudFormation gets the same checks. Open an inline finding to see its rule ID a
 
 ## Settings
 
-| Setting                | Default     | Purpose                                                    |
-| ---------------------- | ----------- | ---------------------------------------------------------- |
-| `cloudburn.scanOnSave` | `true`      | Scan the containing folder after saving a supported file.  |
-| `cloudburn.executable` | `cloudburn` | Executable on PATH, or an absolute executable path.        |
-| `cloudburn.arguments`  | `[]`        | Launcher arguments before `--format json scan <folder>`.   |
-| `cloudburn.configPath` | `""`        | Explicit config path, relative to each folder or absolute. |
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `cloudburn.scanOnSave` | `true` | Scan the containing folder after saving a supported file. |
+| `cloudburn.executable` | `cloudburn` | Executable on PATH, or an absolute executable path. |
+| `cloudburn.arguments` | `[]` | Launcher arguments before `--format json scan <folder>`. |
+| `cloudburn.configPath` | `""` | Explicit config path, relative to each folder or absolute. |
 
 An empty `configPath` preserves the CLI's discovery of `.cloudburn.yml` or `.cloudburn.yaml` from the workspace folder.
 Use an explicit path when the editor inherits a CI environment. Saving a configured file refreshes each referencing

@@ -114,8 +114,8 @@ A new source file outside every linked directory makes nothing due until a row l
 - Record authoritative inputs and regeneration commands for generated outputs in the [generated-file reference](reference/generated-files.md).
 - For documentation-only changes, run `pnpm docs:check && pnpm docs:test`. When `pnpm verify` applies, it includes both
   checks; do not run them separately again on unchanged inputs without a new concern. `pnpm docs:check` validates local links and
-  heading targets, instruction aliases, required entry points, canonical-page reachability, and the root `AGENTS.md`
-  150-line limit. It does not verify external URLs, behavioral claims, or architectural intent.
+  heading targets, instruction aliases, required entry points, canonical-page reachability, unpadded tables, and the root
+  `AGENTS.md` 150-line limit. It does not verify external URLs, behavioral claims, or architectural intent.
 - The `Owning pages` check ([documentation workflow](../.github/workflows/documentation.yml)) runs
   [`scripts/check-owning-pages.mjs`](../scripts/check-owning-pages.mjs) on every pull request to `main`, and again
   whenever the description is edited. It fails when the branch changes a source in
