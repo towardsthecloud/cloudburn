@@ -39,6 +39,8 @@ not upload source files or collect telemetry, and it does not automatically chan
 
 ## Get started
 
+The extension requires VS Code 1.146.0 or later.
+
 1. Install the [CloudBurn CLI](https://cloudburn.io/docs/cli):
 
    ```bash
@@ -46,7 +48,9 @@ not upload source files or collect telemetry, and it does not automatically chan
    ```
 
    Or, with Node.js 24+: `npm install --global cloudburn`.
-2. Install the local VSIX with **Extensions: Install from VSIX**. Marketplace publication is pending.
+2. Install **CloudBurn** by **dannysteenman** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=dannysteenman.cloudburn-vscode)
+   or [Open VSX](https://open-vsx.org/extension/dannysteenman/cloudburn-vscode). If you have a VSIX package, use
+   **Extensions: Install from VSIX** instead.
 3. Open and trust a workspace folder. Run **CloudBurn: Scan Workspace**, or save a `.tf`, `.json`, `.yml`, or `.yaml`
    file to scan its containing folder.
 4. Open Problems. Select a finding to navigate to the resource; click its rule ID for the explanation and fix.
