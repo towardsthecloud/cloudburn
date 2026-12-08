@@ -1,5 +1,12 @@
 # cloudburn
 
+## 0.18.17
+
+### Patch Changes
+
+- Updated dependencies [[`073099f`](https://github.com/towardsthecloud/cloudburn/commit/073099fa783c2a8fc703068539698a21d87f6588)]:
+  - @cloudburn/sdk@0.38.8
+
 ## 0.18.16
 
 ### Patch Changes
