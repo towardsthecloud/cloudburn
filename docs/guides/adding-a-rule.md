@@ -21,7 +21,7 @@ Before writing the rule, check whether the target service already exposes a norm
 - If the service already exists but the dataset is missing required fields, extend the existing normalized dataset instead of inventing a second overlapping dataset.
 - If the rule should behave the same in both `iac` and `discovery`, prefer one shared dataset key across `StaticDatasetMap` and `DiscoveryDatasetMap`, as with `aws-s3-bucket-analyses`.
 - If no dataset exists yet, add one first with:
-  - [adding-a-static-dataset.md](./adding-a-static-dataset.md) for IaC
+  - the [static registry](../../packages/sdk/src/providers/aws/static-registry.ts) for IaC
   - [adding-a-provider-resource.md](./adding-a-provider-resource.md) for discovery
 
 ## 3. Create the Rule File
@@ -50,13 +50,16 @@ Key patterns:
 - When a live finding carries an action, wrap it in `createRecommendationMatch(provider, match, provenance)` so it gets
   normalized `recommendation` provenance and identity. Provenance timestamps must come from the evidence source; omit
   them when unknown instead of using evaluation time. See
-  [finding-shape.md](../reference/finding-shape.md#findingrecommendation).
+  the [recommendation helper](../../packages/rules/src/shared/recommendation.ts). Recognized AWS ARNs are
+  canonicalized to the service-local ID so an ARN and a plain ID yield the same identity. ECS container-instance and EKS
+  nodegroup ARNs are deliberately left out of that map and stay verbatim, because their cluster and path scope must not
+  collapse into another cluster's resource.
 - When a finding carries source-reported financial evidence, attach `impact` with `currentCost` and
   `potentialSavings` built by `createFinancialEvidence({ amount, currency, period, confidence })`. Pass the source
   values through unchanged — never estimate amounts the source did not provide, and never substitute zero for a
   missing figure: the helper emits `confidence: 'unknown'` with a `reason` instead. Use `confidence: 'estimated'` for
   modeled values and reserve `'exact'` for measured or billed evidence. See
-  [finding-shape.md](../reference/finding-shape.md#findingimpact).
+  the [impact helper](../../packages/rules/src/shared/impact.ts).
 - Reuse an existing dataset key when the service already exposes the normalized fields you need.
 - If the same policy should work in both scan modes, keep the static and discovery predicates aligned and extract shared helpers when that reduces duplication.
 - Read static data from `StaticEvaluationContext.resources` with `resources.get('<dataset-key>')`.
@@ -123,6 +126,8 @@ For dual-mode rules on an existing service, add both live and static evaluator c
 If the live verdict joins a second dataset or reads optional datasets, implement `getLiveEvaluationCoverage` so
 resources without usable evidence report as unknown. The rules metadata test fails otherwise; when the joined dataset
 is a complete inventory whose absence is the evidence, add the rule to that test's exemption list with the reason.
+Join evidence by `getAwsResourceScopeKey(accountId, region, id)`, not the service-local ID alone: Redshift cluster
+identifiers and EMR cluster IDs repeat across accounts and Regions.
 
 For IaC-capable rules, do not stop at one source kind:
 

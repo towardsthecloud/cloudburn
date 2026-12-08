@@ -10,8 +10,10 @@ the dedicated public repository receives only release artifacts. The [package RE
   `@cloudburn/rules` or the `cloudburn` package. Scan semantics mirror `packages/cloudburn/src/commands/scan.ts`.
 - `action.yml` is the public contract: input names mirror `scan` flags, outputs are additive-only.
 - Keep AWS SDK and Smithy discovery packages out of the static bundle. Scans must run from the shipped JavaScript
-  and WASM without installed dependencies. Before changing bundling or sync inputs, read
-  [generated-file ownership](../../docs/reference/generated-files.md).
+  and WASM without installed dependencies. The [build config](tsup.config.ts) owns the WASM relocation and dependency
+  exclusions; tsup checks `noExternal` before `external`, so exclude the AWS SDK and Smithy packages with regular
+  expressions in `noExternal` as well as listing them in `external`. Build with
+  `pnpm exec turbo run build --filter @cloudburn/action`, then run `pnpm --filter @cloudburn/action test:e2e`.
 - Match sticky comments to the token's authenticated GraphQL viewer. Custom installation tokens have their own bot
   identity; never infer ownership from the workflow actor or fall back to a hard-coded bot.
 - The action package is private. Changesets still versions and tags it (`@cloudburn/action@x.y.z`), and the version

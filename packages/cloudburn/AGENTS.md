@@ -1,6 +1,7 @@
 # cloudburn
 
-For command flows and compatibility details, read the [CLI architecture](../../docs/architecture/cli.md).
+Commands live in [src/commands/](src/commands/); the [CLI entry](src/cli.ts) and [exit codes](src/exit-codes.ts) define
+the compatibility surface.
 The [package README](README.md) owns public CLI usage; [testing](../../docs/TESTING.md) explains test boundaries.
 
 ## Boundaries
@@ -10,6 +11,10 @@ The [package README](README.md) owns public CLI usage; [testing](../../docs/TEST
 - `scan` and `discover` own the user-facing config override flags: `--config`, `--enabled-rules`, and `--disabled-rules`.
 - `config` owns CloudBurn config inspection and scaffolding. `--init` writes a starter file, `--print` reads the current config, and `--print-template` prints the starter YAML.
 - Keep scan logic, config loading, live discovery, and rule evaluation out of this package.
+- Keep command registration synchronous so help, option validation, and completion share one command tree. The SDK
+  defers AWS imports behind its async discovery methods, so help, version, and static scans must not load AWS clients.
+- Register structural parent commands through `registerParentCommand` in [src/help.ts](src/help.ts) so a bare parent
+  prints scoped help.
 - Treat option names, help output, formatter shape, and exit-code behavior as user-facing compatibility points.
 
 ## Testing

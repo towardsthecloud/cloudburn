@@ -31,6 +31,9 @@ Create a starter config with:
 cloudburn config --init
 ```
 
+`config --init` writes `.cloudburn.yml` at the git root, or in the current directory when there is no git root, and
+refuses to overwrite an existing config file.
+
 If you want to print the current discovered config file:
 
 ```bash
@@ -65,7 +68,12 @@ cloudburn --format json scan ./iac
 
 `--fail-on high|medium|low` exits with code 1 when an active finding meets or exceeds the selected severity. The same
 threshold can be configured as `iac.fail-on`. Plain `--exit-code` continues to gate on any active finding.
-In CI, configured thresholds apply only when the config is passed with `--config` as shown above.
+In CI, configured thresholds apply only when the config is passed with `--config` as shown above. Repository config
+cannot lower a CI gate because it is not loaded in CI unless you pass it with `--config`; pin `--fail-on` in the
+workflow when the threshold must not be changeable by repository config.
+
+Exit code 0 means no active finding met the selected gate, 1 means a policy violation, and 2 means a runtime failure or
+usage error such as an unknown option or an invalid `--service` or `--region`. Help and version exit 0.
 
 Terraform and CloudFormation YAML support resource-local exceptions. Put one of these comments immediately above or
 inside the resource; text after the directive is retained as an optional reason:
@@ -133,8 +141,8 @@ ARN alone is insufficient. Change the context when permissions change. Public pr
 customer evidence, and credentials are never stored.
 
 Table output includes a freshness summary; `--format json` includes full evidence provenance and coverage. TTLs are
-tunable starting policies rather than measured optimal defaults. See the [cache options](../../docs/reference/commands.md#discovery-evidence-cache)
-and [SDK README](../sdk/README.md) for modes, defaults, and freshness tradeoffs.
+tunable starting policies rather than measured optimal defaults. Run `cloudburn discover --help` for the cache options, and see the [SDK README](../sdk/README.md#reusable-evidence)
+for modes, defaults, and freshness tradeoffs.
 
 The CLI targets one region per run. Multi-region discovery remains available through the SDK and still needs an AWS Resource Explorer aggregator plus an unfiltered default view in the aggregator region.
 `CLDBRN-AWS-TAGGING-1` is opt-in and requires an accessible aggregator; a local-only setup cannot run account-wide tagging discovery.
@@ -186,8 +194,8 @@ all-Region target fallback; the CLI itself targets one Region per run.
 
 These outcomes reuse collected evidence and do not change AWS enrollment or setup. A successful regional catalog
 does not prove aggregator-backed account-wide tagging readiness. Capability failures do not erase unrelated findings.
-See the [capability result reference](../../docs/reference/scan-result.md#awscapabilityoutcome) for the complete
-identifier, reason, and scope contracts.
+See the [capability projection](../sdk/src/providers/aws/capabilities.ts) for the complete identifier, reason, and
+scope contracts.
 
 ## Shell Completion
 
@@ -223,7 +231,7 @@ cloudburn completion fish | source
 
 - Full docs: [cloudburn.io/docs](https://cloudburn.io/docs)
 - Rule reference: [docs/reference/rule-ids.md](https://github.com/towardsthecloud/cloudburn/blob/main/docs/reference/rule-ids.md)
-- Config reference: [docs/reference/config-schema.md](https://github.com/towardsthecloud/cloudburn/blob/main/docs/reference/config-schema.md)
+- Config schema: [packages/sdk/src/config/](https://github.com/towardsthecloud/cloudburn/blob/main/packages/sdk/src/config/); `cloudburn config --print-template` prints a starter file
 
 ## License
 

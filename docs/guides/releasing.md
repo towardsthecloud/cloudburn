@@ -5,7 +5,8 @@
 Add a changeset for a user-facing change to a versioned package: `cloudburn`, `@cloudburn/sdk`, `@cloudburn/rules`,
 `@cloudburn/mcp`, `@cloudburn/vscode`, or `@cloudburn/action` (versioned and tagged, but not published to npm — see
 [GitHub Action sync](#github-action-sync)). Changes to the agent plugin or its skill ship as `@cloudburn/mcp` changes;
-see [agent plugin sync](#agent-plugin-sync). Documentation-only changes do not need one.
+see [agent plugin sync](#agent-plugin-sync). Documentation-only changes do not need one. `pnpm changeset:version` and `pnpm release` belong to the automated release
+flow or an explicit maintainer operation; never run them during feature work.
 
 Write `.changeset/<random-kebab-case-slug>.md` directly with one package per file:
 
@@ -206,8 +207,7 @@ second local publish alongside it.
 
 `pnpm verify` includes package exports, declaration typechecks, real static scans, offline discovery, and installation
 of all three packed packages in an isolated consumer. `pnpm release` repeats verification on the versioned checkout
-and force-builds before publishing. The API/finding references are manually maintained, not generated; see
-[generated-file ownership](../reference/generated-files.md).
+and force-builds before publishing.
 
 After publication, confirm npm's exact versions, dist-tags, internal dependency versions, tarball contents, and
 integrity metadata. Install those exact registry versions into a fresh consumer without workspace overrides and run
