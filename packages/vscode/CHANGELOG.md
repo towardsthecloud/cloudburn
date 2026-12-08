@@ -1,5 +1,11 @@
 # @cloudburn/vscode
 
+## 0.2.2
+
+### Patch Changes
+
+- [#385](https://github.com/towardsthecloud/cloudburn/pull/385) [`4eb55f0`](https://github.com/towardsthecloud/cloudburn/commit/4eb55f0126f5f4ede014f093dd857f24127b3155) Thanks [@axonstone](https://github.com/axonstone)! - Correct the Marketplace README to list both registries and state the minimum supported VS Code version.
+
 ## 0.2.1
 
 ### Patch Changes
