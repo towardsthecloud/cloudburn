@@ -75,6 +75,13 @@ Dispatching at a branch fails the release guard. If the original tag or GitHub r
 `published-release-ref` recovery described below; it also supports extension-only releases and dispatches the publisher
 at the recovered tag without trying to publish the private package to npm.
 
+If recovery rejects the original commit because it still contains an unrelated changeset, keep that changeset
+and do not retarget the version tag. For an extension-only bump, an authorized maintainer can recover the
+missing tag at the original version-bump commit after verifying that it is on `main`, only the extension
+version changed, and the tag does not already exist. Pushing that tag with maintainer credentials starts the
+extension publisher; do this only when ready to publish. Verify both registry jobs independently. Keep any
+pending SDK or other package release separate.
+
 ## Automated release flow
 
 On `main`, the release workflow uses Changesets to create or update a `chore: version packages` pull request, then applies
@@ -221,6 +228,10 @@ in the release issue and downstream integration handoff.
 Changesets CLI v3 requires `changesets/action` v2. The v1 action parsed CLI v2 console messages and can report a
 successful job after npm publication while missing the v3 publish events, Git tags, GitHub releases, and Homebrew
 update. Keep the action's hyphenated v2 inputs/outputs aligned with the CLI major version.
+
+Keep Changesets formatter detection disabled in `.changeset/config.json`. Changesets 3.1.0 invokes
+`pnpm exec @biomejs/biome`, but pnpm exposes the executable as `biome`; that mismatch stops versioning.
+This setting does not change repository lint checks or the changelog adapter.
 
 If follow-up steps were skipped, verify each published npm version and tarball first. Action-only and extension-only releases skip this npm check.
 Dispatch the Release workflow on `main` with `published-release-ref` set to the original version commit's full SHA.
