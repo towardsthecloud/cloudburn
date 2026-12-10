@@ -15,8 +15,8 @@ updateConfig:
     - typescript
 
 catalog:
-  '@biomejs/biome': ^2.6.9
-  '@types/node': ^24.19.2
+  '@biomejs/biome': ^2.6.10
+  '@types/node': ^24.19.4
   '@vitest/coverage-v8': ^5.1.2
   tsup: ^9.0.0
   typescript: 5.9.3
