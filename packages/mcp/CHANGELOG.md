@@ -1,5 +1,12 @@
 # @cloudburn/mcp
 
+## 0.1.14
+
+### Patch Changes
+
+- Updated dependencies [[`dcc7790`](https://github.com/towardsthecloud/cloudburn/commit/dcc77909d3ea8690dc9698761cd3f0cac0949ad9)]:
+  - @cloudburn/sdk@0.38.9
+
 ## 0.1.13
 
 ### Patch Changes

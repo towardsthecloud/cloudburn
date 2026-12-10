@@ -1,5 +1,12 @@
 # @cloudburn/action
 
+## 1.0.13
+
+### Patch Changes
+
+- Updated dependencies [[`dcc7790`](https://github.com/towardsthecloud/cloudburn/commit/dcc77909d3ea8690dc9698761cd3f0cac0949ad9)]:
+  - @cloudburn/sdk@0.38.9
+
 ## 1.0.12
 
 ### Patch Changes
