@@ -1,5 +1,11 @@
 # @cloudburn/sdk
 
+## 0.38.9
+
+### Patch Changes
+
+- [#387](https://github.com/towardsthecloud/cloudburn/pull/387) [`dcc7790`](https://github.com/towardsthecloud/cloudburn/commit/dcc77909d3ea8690dc9698761cd3f0cac0949ad9) Thanks [@devin-ai-integration](https://github.com/apps/devin-ai-integration)! - Update the AWS SDK runtime clients used for cloud discovery.
+
 ## 0.38.8
 
 ### Patch Changes
