@@ -1,5 +1,7 @@
 # @cloudburn/mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-towardsthecloud-cloudburn-b8d9e3af/badge.svg)](https://www.tensorblock.co/mcp/servers/github-towardsthecloud-cloudburn-b8d9e3af)
+
 CloudBurn's MCP server lets AI agents find AWS cost waste in Terraform, CloudFormation, and live AWS accounts. It runs
 locally over stdio and exposes read-only tools backed by [`@cloudburn/sdk`](https://www.npmjs.com/package/@cloudburn/sdk).
 
