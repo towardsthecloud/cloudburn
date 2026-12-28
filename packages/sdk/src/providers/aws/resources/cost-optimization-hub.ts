@@ -90,9 +90,7 @@ type RecommendationCategory<T extends HubRecommendation> = {
 };
 
 type SavingsPlansConfiguration =
-  | ComputeSavingsPlansConfiguration
-  | Ec2InstanceSavingsPlansConfiguration
-  | SageMakerSavingsPlansConfiguration;
+  ComputeSavingsPlansConfiguration | Ec2InstanceSavingsPlansConfiguration | SageMakerSavingsPlansConfiguration;
 
 type CostOptimizationHubLoadResult<T extends HubRecommendation> =
   | T[]

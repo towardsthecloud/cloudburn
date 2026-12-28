@@ -409,10 +409,7 @@ export type AwsKmsAliasPatternGroup = {
 
 /** Completeness-aware KMS usage classification derived from `GetKeyLastUsage`. */
 export type AwsKmsKeyUsageEvidence =
-  | 'no_kms_usage_since_creation'
-  | 'unavailable'
-  | 'unobserved_before_tracking'
-  | 'used';
+  'no_kms_usage_since_creation' | 'unavailable' | 'unobserved_before_tracking' | 'used';
 
 /** Per-key lifecycle and usage evidence retained without aliases. */
 export type AwsKmsKeyUsage = {

@@ -27,9 +27,9 @@
   "devDependencies": {
     "@biomejs/biome": "catalog:",
     "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "husky": "^9.1.7",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:"
   },
   "engines": {
