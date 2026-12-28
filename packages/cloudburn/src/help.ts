@@ -321,7 +321,7 @@ export const createCliCommand = (): Command => new CloudBurnCommand();
  *
  * @returns Commander help configuration with CloudBurn-specific formatting.
  */
-export const createHelpConfiguration = (): HelpConfiguration => ({
+const createHelpConfiguration = (): HelpConfiguration => ({
   formatHelp: formatCloudBurnHelp,
   prepareContext: prepareCloudBurnHelpContext,
   showGlobalOptions: true,
