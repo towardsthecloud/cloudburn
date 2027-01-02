@@ -30,7 +30,7 @@ import { getLiteralNumberish, getLiteralString } from './literal-values.js';
 import { getEcrLifecyclePolicyTraits } from './resources/ecr-lifecycle-policy.js';
 import { buildS3BucketAnalysisFlags } from './resources/s3-analysis.js';
 
-type AwsStaticDatasetDefinition<K extends StaticDatasetKey = StaticDatasetKey> = {
+export type AwsStaticDatasetDefinition<K extends StaticDatasetKey = StaticDatasetKey> = {
   datasetKey: K;
   sourceKinds: IaCSourceKind[];
   resourceTypes: string[];

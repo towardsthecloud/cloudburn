@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseCloudFormation } from '../src/parsers/cloudformation.js';
 import { parseIaC, parseIaCWithDiagnostics } from '../src/parsers/index.js';
-import { extractSuppressionComments } from '../src/parsers/suppressions.js';
-import { parseTerraform } from '../src/parsers/terraform.js';
+import { extractYamlSuppressionComments } from '../src/parsers/suppressions.js';
+
+const parseCloudFormation = (path: string) => parseIaCWithDiagnostics(path, { sourceKinds: ['cloudformation'] });
+
+const parseTerraform = (path: string) => parseIaCWithDiagnostics(path, { sourceKinds: ['terraform'] });
 
 describe('parsers', () => {
   it.each([parseTerraform, parseIaCWithDiagnostics])(
@@ -1345,7 +1347,7 @@ Resources:
   });
 });
 
-describe('extractSuppressionComments', () => {
+describe('extractYamlSuppressionComments', () => {
   it('keeps suppression comments after long anchor and tag runs in YAML plain scalars', async () => {
     const tempDirectory = await mkdtemp(join(tmpdir(), 'cloudburn-cloudformation-suppression-redos-'));
     const templatePath = join(tempDirectory, 'template.yaml');
@@ -1383,7 +1385,7 @@ Resources:
     const tags = `Value: ${'!'.repeat(5_000)} &anchor "data # cloudburn-ignore-all quoted" # cloudburn-ignore-all real`;
 
     for (const line of [anchors, tags]) {
-      expect(extractSuppressionComments(line, 'template.yaml', 'yaml')).toEqual([
+      expect(extractYamlSuppressionComments(line, 'template.yaml')).toEqual([
         { line: 1, suppression: { kind: 'all', location: expect.anything(), reason: 'real' } },
       ]);
     }
@@ -1391,26 +1393,24 @@ Resources:
 
   it('treats quotes after a bare sequence indicator as YAML quoted scalars', () => {
     expect(
-      extractSuppressionComments(
+      extractYamlSuppressionComments(
         `Values:
   - "data # cloudburn-ignore-all quoted"
   - - !Ref "nested # cloudburn-ignore-all quoted"
 `,
         'template.yaml',
-        'yaml',
       ),
     ).toEqual([]);
   });
 
   it('keeps suppression comments after a dash and quote inside a YAML plain scalar', () => {
     expect(
-      extractSuppressionComments(
+      extractYamlSuppressionComments(
         `Description: Notes, - "unterminated
 Resources:
   # cloudburn-ignore-all approved exception
 `,
         'template.yaml',
-        'yaml',
       ),
     ).toEqual([{ line: 3, suppression: { kind: 'all', location: expect.anything(), reason: 'approved exception' } }]);
   });
@@ -1423,7 +1423,7 @@ Resources:
     ].join('\n');
 
     const startedAt = performance.now();
-    const comments = extractSuppressionComments(contents, 'template.yaml', 'yaml');
+    const comments = extractYamlSuppressionComments(contents, 'template.yaml');
 
     expect(performance.now() - startedAt).toBeLessThan(1_000);
     expect(comments.map(({ suppression }) => suppression)).toMatchObject([

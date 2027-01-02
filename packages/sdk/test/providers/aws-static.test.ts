@@ -97,8 +97,8 @@ describe('loadAwsStaticResources', () => {
       sourceKinds: ['cloudformation', 'terraform'],
     });
     expect(result.diagnostics).toEqual([]);
-    expect(result.resources).toBeInstanceOf(StaticResourceBag);
-    expect(result.resources.get('aws-ebs-volumes')).toEqual([
+    expect(result.evaluationScopes[0]?.resources).toBeInstanceOf(StaticResourceBag);
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ebs-volumes'))).toEqual([
       {
         iops: null,
         location: {
@@ -112,7 +112,7 @@ describe('loadAwsStaticResources', () => {
         volumeType: 'gp2',
       },
     ]);
-    expect(result.resources.get('aws-ec2-instances')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ec2-instances'))).toEqual([
       {
         detailedMonitoringEnabled: false,
         instanceType: 'c6i.large',
@@ -190,7 +190,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-ebs-volumes')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ebs-volumes'))).toEqual([
       {
         iops: 40000,
         location: {
@@ -282,7 +282,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-rds-instances')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-rds-instances'))).toEqual([
       {
         engine: 'mysql',
         engineVersion: '5.7.44',
@@ -354,7 +354,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-cloudfront-distributions')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-cloudfront-distributions'))).toEqual([
       {
         location: {
           path: 'main.tf',
@@ -438,7 +438,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-cloudwatch-log-groups')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-cloudwatch-log-groups'))).toEqual([
       {
         location: {
           path: 'main.tf',
@@ -524,7 +524,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-dynamodb-tables')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-dynamodb-tables'))).toEqual([
       {
         billingMode: 'PROVISIONED',
         location: {
@@ -546,7 +546,7 @@ describe('loadAwsStaticResources', () => {
         tableName: 'ProvisionedTable',
       },
     ]);
-    expect(result.resources.get('aws-dynamodb-autoscaling')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-dynamodb-autoscaling'))).toEqual([
       {
         hasReadTarget: true,
         hasWriteTarget: true,
@@ -614,7 +614,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-ec2-elastic-ips')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ec2-elastic-ips'))).toEqual([
       {
         isAssociated: true,
         location: {
@@ -697,7 +697,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-eks-nodegroups')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-eks-nodegroups'))).toEqual([
       {
         amiType: 'AL2023_x86_64_STANDARD',
         instanceTypes: ['m7i.large'],
@@ -789,7 +789,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-emr-clusters')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-emr-clusters'))).toEqual([
       {
         instanceTypes: ['m6i.xlarge', 'm8g.xlarge'],
         location: {
@@ -903,7 +903,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-route53-records')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-route53-records'))).toEqual([
       {
         isAlias: false,
         location: {
@@ -938,7 +938,7 @@ describe('loadAwsStaticResources', () => {
         ttl: undefined,
       },
     ]);
-    expect(result.resources.get('aws-route53-health-checks')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-route53-health-checks'))).toEqual([
       {
         location: {
           path: 'main.tf',
@@ -1019,7 +1019,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-ecr-repositories')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ecr-repositories'))).toEqual([
       {
         hasLifecyclePolicy: true,
         hasTaggedImageRetentionCap: null,
@@ -1086,7 +1086,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-ecr-repositories')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ecr-repositories'))).toEqual([
       {
         hasLifecyclePolicy: true,
         hasTaggedImageRetentionCap: null,
@@ -1139,7 +1139,7 @@ describe('loadAwsStaticResources', () => {
       createRule({ staticDependencies: ['aws-ecr-repositories'] }),
     ]);
 
-    expect(result.resources.get('aws-ecr-repositories')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ecr-repositories'))).toEqual([
       {
         hasLifecyclePolicy: true,
         hasTaggedImageRetentionCap: true,
@@ -1180,7 +1180,7 @@ describe('loadAwsStaticResources', () => {
       }),
     ]);
 
-    expect(result.resources.get('aws-ecr-repositories')).toEqual([
+    expect(result.evaluationScopes.flatMap(({ resources }) => resources.get('aws-ecr-repositories'))).toEqual([
       {
         hasLifecyclePolicy: true,
         hasTaggedImageRetentionCap: null,
@@ -1195,7 +1195,7 @@ describe('loadAwsStaticResources', () => {
     ]);
   });
 
-  it('returns an empty bag without parsing when no static rules require datasets', async () => {
+  it('returns no scopes without parsing when no static rules require datasets', async () => {
     const result = await loadAwsStaticResources('/tmp/iac', [
       createRule({
         evaluateStatic: undefined,
@@ -1203,9 +1203,7 @@ describe('loadAwsStaticResources', () => {
     ]);
 
     expect(mockedParseIaC).not.toHaveBeenCalled();
-    expect(result.resources).toBeInstanceOf(StaticResourceBag);
-    expect(result.resources.get('aws-ebs-volumes')).toEqual([]);
-    expect(result.resources.get('aws-s3-bucket-analyses')).toEqual([]);
+    expect(result.evaluationScopes).toEqual([]);
   });
 
   it('fails fast when a static rule has an evaluator but no staticDependencies metadata', async () => {

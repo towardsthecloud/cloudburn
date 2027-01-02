@@ -1,10 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
-import { extname } from 'node:path';
-import { parse as parseHcl } from '@cdktf/hcl2json';
 import type { SourceLocation } from '@cloudburn/rules';
-import { type IaCFileParser, parseIaCFiles } from './files.js';
 import { createEmptyIaCParseResult, createSkippedIaCParseResult, MAX_IAC_FILE_SIZE_BYTES } from './result.js';
-import { extractSuppressionComments, findResourceSuppressions } from './suppressions.js';
+import { collectSuppressions, findResourceSuppressions, type SuppressionComment } from './suppressions.js';
 import { createTerraformLexerState, scanTerraformLine } from './terraform-lexer.js';
 import type { IaCParseResult } from './types.js';
 
@@ -19,7 +16,7 @@ const toResourceLocationKey = (resourceType: string, resourceName: string): stri
 const locateResourceBlocks = (contents: string, path: string): Map<string, ResourceLocationMetadata> => {
   const lines = contents.split(/\r?\n/u);
   const locations = new Map<string, ResourceLocationMetadata>();
-  const suppressionComments = extractSuppressionComments(contents, path, 'terraform');
+  const suppressionComments: SuppressionComment[] = [];
   const lexerState = createTerraformLexerState();
   let depth = 0;
   let previousResourceEndLine = 0;
@@ -36,6 +33,7 @@ const locateResourceBlocks = (contents: string, path: string): Map<string, Resou
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const line = lines[lineIndex] ?? '';
     const scan = scanTerraformLine(line, lexerState);
+    collectSuppressions(suppressionComments, scan.comments, path, lineIndex + 1);
 
     if (!openBlock && depth === 0 && !scan.isLiteralLine) {
       const blockMatch = /^(\s*)resource\s+"([^"]+)"\s+"([^"]+)"\s*\{/u.exec(line);
@@ -105,11 +103,7 @@ const locateResourceBlocks = (contents: string, path: string): Map<string, Resou
   return locations;
 };
 
-const toIaCResources = async (path: string, relativePath: string): Promise<IaCParseResult> => {
-  if (extname(path) !== '.tf') {
-    return createEmptyIaCParseResult();
-  }
-
+export const parseTerraformFile = async (path: string, relativePath: string): Promise<IaCParseResult> => {
   const pathStats = await stat(path);
 
   if (pathStats.size > MAX_IAC_FILE_SIZE_BYTES) {
@@ -121,7 +115,7 @@ const toIaCResources = async (path: string, relativePath: string): Promise<IaCPa
     });
   }
 
-  const contents = await readFile(path, 'utf8');
+  const [contents, { parse: parseHcl }] = await Promise.all([readFile(path, 'utf8'), import('@cdktf/hcl2json')]);
 
   // Parse failures are treated as "not a valid Terraform file" rather than
   // aborting the scan, matching the CloudFormation parser's behavior for
@@ -183,41 +177,6 @@ const toIaCResources = async (path: string, relativePath: string): Promise<IaCPa
 
   return {
     diagnostics: [],
-    resources: resources.sort((left, right) => {
-      const leftPath = left.location?.path ?? '';
-      const rightPath = right.location?.path ?? '';
-
-      if (leftPath !== rightPath) {
-        return leftPath.localeCompare(rightPath);
-      }
-
-      const leftLine = left.location?.line ?? 0;
-      const rightLine = right.location?.line ?? 0;
-
-      if (leftLine !== rightLine) {
-        return leftLine - rightLine;
-      }
-
-      const leftColumn = left.location?.column ?? 0;
-      const rightColumn = right.location?.column ?? 0;
-
-      if (leftColumn !== rightColumn) {
-        return leftColumn - rightColumn;
-      }
-
-      return toResourceLocationKey(left.type, left.name).localeCompare(toResourceLocationKey(right.type, right.name));
-    }),
+    resources,
   };
 };
-
-/** Terraform file format and its single-file parser. */
-export const terraformFileParser: IaCFileParser = { extensions: new Set(['.tf']), parseFile: toIaCResources };
-
-/**
- * Parses Terraform files into normalized IaC resources and skipped-file diagnostics.
- *
- * @param path - Terraform file or directory to parse.
- * @returns Parsed resources plus non-fatal diagnostics.
- */
-export const parseTerraform = async (path: string): Promise<IaCParseResult> =>
-  parseIaCFiles(path, [terraformFileParser]);

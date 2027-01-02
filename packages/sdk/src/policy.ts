@@ -1,5 +1,4 @@
 import { SEVERITIES } from '@cloudburn/rules';
-import { flattenFindings } from './findings.js';
 import type { ScanPolicyResult, ScanResult, Severity } from './types.js';
 
 /**
@@ -11,10 +10,15 @@ import type { ScanPolicyResult, ScanResult, Severity } from './types.js';
  */
 export const evaluateScanPolicy = (result: ScanResult, threshold?: Severity): ScanPolicyResult => {
   const maximumSeverityIndex = threshold === undefined ? SEVERITIES.length - 1 : SEVERITIES.indexOf(threshold);
-  const qualifyingFindingCount = flattenFindings(result).filter(({ severity }) => {
-    const severityIndex = SEVERITIES.indexOf(severity);
-    return severityIndex !== -1 && severityIndex <= maximumSeverityIndex;
-  }).length;
+  let qualifyingFindingCount = 0;
+  for (const provider of result.providers) {
+    for (const rule of provider.rules) {
+      const severityIndex = SEVERITIES.indexOf(rule.severity);
+      if (severityIndex !== -1 && severityIndex <= maximumSeverityIndex) {
+        qualifyingFindingCount += rule.findings.length;
+      }
+    }
+  }
 
   return {
     qualifyingFindingCount,
