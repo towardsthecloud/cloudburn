@@ -1,4 +1,4 @@
-import { CloudBurnClient, resolveScanPolicy, type Severity } from '@cloudburn/sdk';
+import { CloudBurnClient, type CloudBurnConfig, resolveScanPolicy, type Severity } from '@cloudburn/sdk';
 import type { Command } from 'commander';
 import { resolveCliDebugLogger } from '../debug.js';
 import { EXIT_CODE_OK, EXIT_CODE_POLICY_VIOLATION, EXIT_CODE_RUNTIME_ERROR } from '../exit-codes.js';
@@ -6,6 +6,17 @@ import { formatError } from '../formatters/error.js';
 import { renderResponse, resolveOutputFormat } from '../formatters/output.js';
 import { setCommandExamples } from '../help.js';
 import { parseRuleIdList, parseServiceList, parseSeverity, toModeConfigOverride } from './config-options.js';
+
+class ScanClient extends CloudBurnClient {
+  private loaded?: { path?: string; config: CloudBurnConfig };
+
+  public override async loadConfig(path?: string): Promise<CloudBurnConfig> {
+    if (!this.loaded || this.loaded.path !== path) {
+      this.loaded = { path, config: await super.loadConfig(path) };
+    }
+    return this.loaded.config;
+  }
+}
 
 type ScanOptions = {
   config?: string;
@@ -45,13 +56,13 @@ export const registerScanCommand = (program: Command): void => {
       .action(async (path: string | undefined, options: ScanOptions, command: Command) => {
         try {
           const debugLogger = resolveCliDebugLogger(command);
-          const scanner = new CloudBurnClient({ debugLogger });
+          const scanner = new ScanClient({ debugLogger });
           const loadedConfig = await scanner.loadConfig(options.config);
           const result = await scanner.scanStatic(path ?? process.cwd(), toModeConfigOverride('iac', options), {
             configPath: options.config,
           });
 
-          const format = resolveOutputFormat(command, undefined, loadedConfig.iac.format ?? 'table');
+          const format = resolveOutputFormat(command, undefined, loadedConfig.iac.format);
           const output = renderResponse({ kind: 'scan-result', result }, format);
 
           process.stdout.write(`${output}\n`);

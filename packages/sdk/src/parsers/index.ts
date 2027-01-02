@@ -1,12 +1,17 @@
-import { cloudFormationFileParser } from './cloudformation.js';
-import { parseIaCFiles } from './files.js';
-import { terraformFileParser } from './terraform.js';
+import { type IaCFileParser, parseIaCFiles } from './files.js';
+import { parseTerraformFile } from './terraform.js';
 import type { IaCParseResult, IaCResource } from './types.js';
 
 const PARSER_LOADERS = {
-  cloudformation: cloudFormationFileParser,
-  terraform: terraformFileParser,
-} as const;
+  cloudformation: {
+    extensions: new Set(['.json', '.yaml', '.yml']),
+    parseFile: async (path, relativePath) => {
+      const { parseCloudFormationFile } = await import('./cloudformation.js');
+      return parseCloudFormationFile(path, relativePath);
+    },
+  },
+  terraform: { extensions: new Set(['.tf']), parseFile: parseTerraformFile },
+} satisfies Record<string, IaCFileParser>;
 
 /** Supported static IaC source kinds that can be parsed for dataset loading. */
 export type IaCSourceKind = keyof typeof PARSER_LOADERS;

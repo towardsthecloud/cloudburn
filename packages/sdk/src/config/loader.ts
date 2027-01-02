@@ -1,6 +1,6 @@
 import { access, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { LineCounter, parseDocument, type YAMLError } from 'yaml';
+import type { LineCounter, YAMLError } from 'yaml';
 import type { CloudBurnConfig } from '../types.js';
 import { mergeConfig } from './merge.js';
 
@@ -148,8 +148,9 @@ const formatParseError = (error: YAMLError, lineCounter: LineCounter): string =>
 };
 
 const parseConfigFile = async (path: string): Promise<Partial<CloudBurnConfig>> => {
+  const [contents, { LineCounter, parseDocument }] = await Promise.all([readFile(path, 'utf8'), import('yaml')]);
   const lineCounter = new LineCounter();
-  const document = parseDocument(await readFile(path, 'utf8'), { lineCounter, prettyErrors: false });
+  const document = parseDocument(contents, { lineCounter, prettyErrors: false });
 
   if (document.errors.length > 0) {
     // Raw yaml error messages embed source fragments, so rebuild them from codes and positions only.

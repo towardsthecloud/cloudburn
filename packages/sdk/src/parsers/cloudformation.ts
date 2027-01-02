@@ -1,13 +1,9 @@
 import { readFile, stat } from 'node:fs/promises';
-import { extname } from 'node:path';
 import type { SourceLocation } from '@cloudburn/rules';
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from 'yaml';
-import { type IaCFileParser, parseIaCFiles } from './files.js';
 import { createEmptyIaCParseResult, createSkippedIaCParseResult, MAX_IAC_FILE_SIZE_BYTES } from './result.js';
-import { extractSuppressionComments, findResourceSuppressions } from './suppressions.js';
+import { extractYamlSuppressionComments, findResourceSuppressions } from './suppressions.js';
 import type { IaCParseResult } from './types.js';
-
-const SUPPORTED_EXTENSIONS = new Set(['.json', '.yaml', '.yml']);
 
 const INTRINSIC_TAG_NAMES: Record<string, string> = {
   '!And': 'Fn::And',
@@ -42,8 +38,6 @@ type PairLike = {
   key?: unknown;
   value?: unknown;
 };
-
-const hasSupportedExtension = (path: string): boolean => SUPPORTED_EXTENSIONS.has(extname(path));
 
 const getNodeRange = (node: unknown): LocationCarrier['range'] => {
   if (typeof node !== 'object' || node === null || !('range' in node)) {
@@ -203,11 +197,7 @@ const toAttributeLocations = (
   return Object.keys(attributeLocations).length > 0 ? attributeLocations : undefined;
 };
 
-const toIaCResources = async (path: string, relativePath: string): Promise<IaCParseResult> => {
-  if (!hasSupportedExtension(path)) {
-    return createEmptyIaCParseResult();
-  }
-
+export const parseCloudFormationFile = async (path: string, relativePath: string): Promise<IaCParseResult> => {
   const pathStats = await stat(path);
 
   if (pathStats.size > MAX_IAC_FILE_SIZE_BYTES) {
@@ -222,9 +212,8 @@ const toIaCResources = async (path: string, relativePath: string): Promise<IaCPa
   const contents = await readFile(path, 'utf8');
   const lineCounter = new LineCounter();
   const document = parseDocument(contents, {
-    keepSourceTokens: true,
     lineCounter,
-    prettyErrors: true,
+    prettyErrors: false,
     stringKeys: true,
   });
 
@@ -238,15 +227,19 @@ const toIaCResources = async (path: string, relativePath: string): Promise<IaCPa
     });
   }
 
-  const blockScalarContentLines = collectBlockScalarContentLines(document.contents, lineCounter);
-  const suppressionComments = extractSuppressionComments(contents, relativePath, 'yaml', blockScalarContentLines);
-
   const resourcesNode = document.get('Resources', true);
 
   if (!isMap(resourcesNode)) {
     return createEmptyIaCParseResult();
   }
 
+  const suppressionComments = contents.includes('cloudburn-ignore')
+    ? extractYamlSuppressionComments(
+        contents,
+        relativePath,
+        collectBlockScalarContentLines(document.contents, lineCounter),
+      )
+    : [];
   let previousResourceEndLine = 0;
 
   return {
@@ -261,7 +254,9 @@ const toIaCResources = async (path: string, relativePath: string): Promise<IaCPa
       // Every resource block advances the boundary, including non-AWS ones, so a directive on
       // a preceding resource's last line is not re-attributed to the resource below it.
       const resourceLocation = toSourceLocation(pair.key, lineCounter, relativePath);
-      const resourceEndLine = toEndLine(pair.value, lineCounter) ?? resourceLocation?.line;
+      const resourceEndLine = suppressionComments.length
+        ? (toEndLine(pair.value, lineCounter) ?? resourceLocation?.line)
+        : undefined;
       const precedingResourceEndLine = previousResourceEndLine;
       if (resourceEndLine) {
         previousResourceEndLine = resourceEndLine;
@@ -316,15 +311,3 @@ const toIaCResources = async (path: string, relativePath: string): Promise<IaCPa
     }),
   };
 };
-
-/** CloudFormation file formats and their single-file parser. */
-export const cloudFormationFileParser: IaCFileParser = { extensions: SUPPORTED_EXTENSIONS, parseFile: toIaCResources };
-
-/**
- * Parses CloudFormation templates into normalized IaC resources and skipped-file diagnostics.
- *
- * @param path - CloudFormation template or directory to parse.
- * @returns Parsed resources plus non-fatal diagnostics.
- */
-export const parseCloudFormation = async (path: string): Promise<IaCParseResult> =>
-  parseIaCFiles(path, [cloudFormationFileParser]);

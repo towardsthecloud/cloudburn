@@ -1,22 +1,19 @@
 import { dirname } from 'node:path';
-import type {
-  IaCResource,
-  IaCSuppression,
-  Rule,
-  StaticDatasetKey,
-  StaticDatasetMap,
-  StaticEvaluationContext,
-} from '@cloudburn/rules';
+import type { IaCResource, IaCSuppression, Rule, StaticDatasetKey, StaticEvaluationContext } from '@cloudburn/rules';
 import { StaticResourceBag } from '@cloudburn/rules';
-import { type IaCSourceKind, parseIaCWithDiagnostics } from '../../parsers/index.js';
+import { parseIaCWithDiagnostics } from '../../parsers/index.js';
 import type { ScanDiagnostic } from '../../types.js';
-import { getAwsStaticDatasetDefinition, toStaticResourceId } from './static-registry.js';
+import {
+  type AwsStaticDatasetDefinition as DatasetDefinition,
+  getAwsStaticDatasetDefinition,
+  toStaticResourceId,
+} from './static-registry.js';
 
 /** Static evaluation context with non-fatal diagnostics produced during dataset loading. */
-type AwsStaticResourceLoadResult = StaticEvaluationContext & {
+type AwsStaticResourceLoadResult = {
   diagnostics: ScanDiagnostic[];
   suppressionTargets: AwsStaticSuppressionTarget[];
-  evaluationScopes?: StaticEvaluationContext[];
+  evaluationScopes: StaticEvaluationContext[];
 };
 
 /** Canonical static resource identity and its parsed inline directives. */
@@ -29,8 +26,8 @@ export type AwsStaticSuppressionTarget = {
 const sortUnique = <T extends string>(values: T[]): T[] =>
   [...new Set(values)].sort((left, right) => left.localeCompare(right));
 
-const collectStaticDependencies = (rules: Rule[]): StaticDatasetKey[] => {
-  const datasetKeys: StaticDatasetKey[] = [];
+const collectStaticDependencies = (rules: Rule[]): DatasetDefinition[] => {
+  const definitions = new Map<StaticDatasetKey, DatasetDefinition>();
 
   for (const rule of rules) {
     if (!rule.supports.includes('iac') || !rule.evaluateStatic) {
@@ -42,17 +39,18 @@ const collectStaticDependencies = (rules: Rule[]): StaticDatasetKey[] => {
     }
 
     for (const datasetKey of rule.staticDependencies) {
+      if (definitions.has(datasetKey)) continue;
       const definition = getAwsStaticDatasetDefinition(datasetKey);
 
       if (!definition) {
         throw new Error(`Static rule ${rule.id} declares unknown static dependency '${datasetKey}'.`);
       }
 
-      datasetKeys.push(definition.datasetKey);
+      definitions.set(datasetKey, definition);
     }
   }
 
-  return sortUnique(datasetKeys);
+  return [...definitions.values()];
 };
 
 /**
@@ -63,71 +61,63 @@ const collectStaticDependencies = (rules: Rule[]): StaticDatasetKey[] => {
  * @returns Static evaluation context plus non-fatal parser diagnostics.
  */
 export const loadAwsStaticResources = async (path: string, rules: Rule[]): Promise<AwsStaticResourceLoadResult> => {
-  const datasetKeys = collectStaticDependencies(rules);
+  const datasetDefinitions = collectStaticDependencies(rules);
 
-  if (datasetKeys.length === 0) {
+  if (datasetDefinitions.length === 0) {
     return {
       diagnostics: [],
-      resources: new StaticResourceBag(),
+      evaluationScopes: [],
       suppressionTargets: [],
     };
   }
 
-  const datasetDefinitions = datasetKeys.map((datasetKey) => {
-    const definition = getAwsStaticDatasetDefinition(datasetKey);
-
-    if (!definition) {
-      throw new Error(`Unknown static dataset '${datasetKey}'.`);
+  const definitionsByType = new Map<string, DatasetDefinition[]>();
+  for (const definition of datasetDefinitions) {
+    for (const type of definition.resourceTypes) {
+      const definitions = definitionsByType.get(type) ?? [];
+      definitions.push(definition);
+      definitionsByType.set(type, definitions);
     }
-
-    return definition;
-  });
-  const sourceKinds = sortUnique(datasetDefinitions.flatMap((definition) => definition.sourceKinds) as IaCSourceKind[]);
+  }
+  const sourceKinds = sortUnique(datasetDefinitions.flatMap((definition) => definition.sourceKinds));
   const { diagnostics, resources: iacResources } = await parseIaCWithDiagnostics(path, { sourceKinds });
-  const suppressionTargets = iacResources.flatMap((resource): AwsStaticSuppressionTarget[] => {
-    if (!resource.location || !resource.suppressions || resource.suppressions.length === 0) {
-      return [];
-    }
-
-    return [
-      {
+  const suppressionTargets: AwsStaticSuppressionTarget[] = [];
+  // Terraform files share references only within their module directory;
+  // CloudFormation logical IDs belong to one template, even in a shared folder.
+  const resourcesByScope = new Map<string, Map<DatasetDefinition, IaCResource[]>>();
+  for (const resource of iacResources) {
+    const sourcePath = resource.location?.path;
+    if (resource.location && resource.suppressions?.length) {
+      suppressionTargets.push({
         path: resource.location.path,
         resourceId: toStaticResourceId(resource),
         suppressions: resource.suppressions,
-      },
-    ];
-  });
-  // Terraform files share references only within their module directory;
-  // CloudFormation logical IDs belong to one template, even in a shared folder.
-  const resourcesByScope = new Map<string, IaCResource[]>();
-  for (const resource of iacResources) {
-    const sourcePath = resource.location?.path;
+      });
+    }
     const scope = sourcePath
       ? resource.type.startsWith('AWS::')
         ? `cloudformation:${sourcePath}`
         : `terraform:${dirname(sourcePath)}`
       : '';
-    const scopedResources = resourcesByScope.get(scope) ?? [];
-    scopedResources.push(resource);
-    resourcesByScope.set(scope, scopedResources);
+    const datasets = resourcesByScope.get(scope) ?? new Map<DatasetDefinition, IaCResource[]>();
+    resourcesByScope.set(scope, datasets);
+    for (const definition of definitionsByType.get(resource.type) ?? []) {
+      const inputs = datasets.get(definition) ?? [];
+      inputs.push(resource);
+      datasets.set(definition, inputs);
+    }
   }
-  const evaluationScopes = [...resourcesByScope.values()].map((scopeResources) => ({
+
+  const evaluationScopes = Array.from(resourcesByScope.values(), (datasets) => ({
     resources: new StaticResourceBag(
       Object.fromEntries(
-        datasetDefinitions.map((definition) => [
-          definition.datasetKey,
-          definition.load(scopeResources.filter((resource) => definition.resourceTypes.includes(resource.type))),
-        ]),
+        Array.from(datasets, ([definition, inputs]) => [definition.datasetKey, definition.load(inputs)]),
       ),
     ),
   }));
-  const loadedDatasets = Object.fromEntries(
-    datasetKeys.map((key) => [key, evaluationScopes.flatMap<unknown>((scope) => scope.resources.get(key))]),
-  ) as Partial<StaticDatasetMap>;
 
   return {
     diagnostics,
-    resources: new StaticResourceBag(loadedDatasets),
     evaluationScopes,
     suppressionTargets,
   };

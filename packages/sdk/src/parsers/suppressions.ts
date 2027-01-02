@@ -1,9 +1,6 @@
 import type { IaCSuppression, SourceLocation } from '@cloudburn/rules';
-import { createTerraformLexerState, scanTerraformLine } from './terraform-lexer.js';
 
-type CommentSyntax = 'terraform' | 'yaml';
-
-type SuppressionComment = {
+export type SuppressionComment = {
   line: number;
   suppression: IaCSuppression;
 };
@@ -150,40 +147,30 @@ const toYamlCommentSegments = (line: string, state: YamlQuoteState) => {
   return commentStart === undefined ? [] : [{ column: commentStart + 1, text: line.slice(commentStart + 1) }];
 };
 
-/** Extracts supported inline suppression directives from IaC source comments. */
-export const extractSuppressionComments = (
+export const collectSuppressions = (
+  comments: SuppressionComment[],
+  segments: { column: number; text: string }[],
+  path: string,
+  line: number,
+): void => {
+  for (const segment of segments) {
+    const suppression = parseSuppression(segment.text, { column: segment.column, line, path });
+    if (suppression) comments.push({ line, suppression });
+  }
+};
+
+export const extractYamlSuppressionComments = (
   contents: string,
   path: string,
-  syntax: CommentSyntax,
   excludedLines: ReadonlySet<number> = new Set(),
 ): SuppressionComment[] => {
   const comments: SuppressionComment[] = [];
-  const lines = contents.split(/\r?\n/u);
-  const terraformState = createTerraformLexerState();
   const yamlQuoteState: YamlQuoteState = {};
-
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
-    const line = lines[lineIndex] ?? '';
-    const lineNumber = lineIndex + 1;
-
-    if (excludedLines.has(lineNumber)) {
-      continue;
-    }
-
-    const segments =
-      syntax === 'terraform'
-        ? scanTerraformLine(line, terraformState).comments
-        : toYamlCommentSegments(line, yamlQuoteState);
-
-    for (const segment of segments) {
-      const location = { column: segment.column, line: lineNumber, path };
-      const suppression = parseSuppression(segment.text, location);
-      if (suppression) {
-        comments.push({ line: lineNumber, suppression });
-      }
+  for (const [index, line] of contents.split(/\r?\n/u).entries()) {
+    if (!excludedLines.has(index + 1)) {
+      collectSuppressions(comments, toYamlCommentSegments(line, yamlQuoteState), path, index + 1);
     }
   }
-
   return comments;
 };
 
@@ -197,7 +184,7 @@ export const extractSuppressionComments = (
  * the next line. A standalone comment line between two resources still applies to the
  * resource below it.
  *
- * @param comments - Suppression comments sorted by line, as produced by extractSuppressionComments.
+ * @param comments - Suppression comments sorted by line.
  * @param startLine - First line of the resource declaration.
  * @param endLine - Last line of the resource declaration.
  * @param previousResourceEndLine - Last line of the preceding resource in source order, or 0 when none.

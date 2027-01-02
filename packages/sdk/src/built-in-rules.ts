@@ -29,10 +29,12 @@ export const toBuiltInRuleMetadata = ({
   ...(supersedesRuleIds ? { supersedesRuleIds: [...supersedesRuleIds] } : {}),
 });
 
+const ruleIdOrder = new Intl.Collator(undefined, { numeric: true });
+
 const compareBuiltInRules = (left: BuiltInRuleMetadata, right: BuiltInRuleMetadata): number =>
   left.provider.localeCompare(right.provider) ||
   left.service.localeCompare(right.service) ||
-  left.id.localeCompare(right.id, undefined, { numeric: true });
+  ruleIdOrder.compare(left.id, right.id);
 
 /**
  * Projects built-in rules into a serializable metadata view and sorts them for stable CLI output.

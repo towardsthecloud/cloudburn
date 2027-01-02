@@ -54,10 +54,7 @@ const findSuppressionEntry = (
  */
 export const runStaticScan = async (path: string, config: CloudBurnConfig): Promise<ScanResult> => {
   const activeRules = buildRuleRegistry(config, 'iac');
-  const { diagnostics, suppressionTargets, evaluationScopes, ...staticContext } = await loadAwsStaticResources(
-    path,
-    activeRules,
-  );
+  const { diagnostics, suppressionTargets, evaluationScopes } = await loadAwsStaticResources(path, activeRules);
   const suppressionLookup = buildSuppressionLookup(suppressionTargets);
   const suppressed: SuppressedFinding[] = [];
   const findings = groupFindingsByProvider(
@@ -69,19 +66,21 @@ export const runStaticScan = async (path: string, config: CloudBurnConfig): Prom
         };
       }
 
-      const scopedFindings = (evaluationScopes ?? [staticContext]).flatMap((context) => {
-        const scopedFinding = rule.evaluateStatic?.(context);
-        return scopedFinding ? [scopedFinding] : [];
-      });
+      const scopedFindings = [];
+      for (const context of evaluationScopes) {
+        const scopedFinding = rule.evaluateStatic(context);
+        if (scopedFinding) scopedFindings.push(scopedFinding);
+      }
       const firstFinding = scopedFindings[0];
-      const finding = firstFinding
-        ? { ...firstFinding, findings: scopedFindings.flatMap((entry) => entry.findings) }
-        : null;
+      const finding =
+        firstFinding && scopedFindings.length > 1
+          ? { ...firstFinding, findings: scopedFindings.flatMap((entry) => entry.findings) }
+          : (firstFinding ?? null);
 
-      if (!finding) {
+      if (!finding || suppressionLookup.size === 0) {
         return {
           provider: rule.provider,
-          finding: null,
+          finding,
         };
       }
 

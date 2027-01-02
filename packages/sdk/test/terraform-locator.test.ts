@@ -2,8 +2,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { extractSuppressionComments, findResourceSuppressions } from '../src/parsers/suppressions.js';
-import { parseTerraform } from '../src/parsers/terraform.js';
+import { parseIaCWithDiagnostics } from '../src/parsers/index.js';
+import { collectSuppressions, findResourceSuppressions, type SuppressionComment } from '../src/parsers/suppressions.js';
 import { scanTerraformLine } from '../src/parsers/terraform-lexer.js';
 
 vi.mock('../src/parsers/terraform-lexer.js', async (importOriginal) => {
@@ -16,7 +16,7 @@ describe('Terraform resource locator', () => {
     vi.mocked(scanTerraformLine).mockClear();
   });
 
-  it('scans large heredocs once for suppression extraction and once for resource locations', async () => {
+  it('scans large heredocs once for suppressions and resource locations', async () => {
     const tempDirectory = await mkdtemp(join(tmpdir(), 'cloudburn-terraform-heredoc-resource-locator-'));
     const terraformPath = join(tempDirectory, 'main.tf');
 
@@ -40,7 +40,7 @@ describe('Terraform resource locator', () => {
       ].join('\n');
       await writeFile(terraformPath, contents, 'utf8');
 
-      const { resources } = await parseTerraform(terraformPath);
+      const { resources } = await parseIaCWithDiagnostics(terraformPath);
 
       expect(resources.map((resource) => resource.name)).toEqual(['before', 'after']);
       expect(resources).toEqual(
@@ -63,7 +63,7 @@ describe('Terraform resource locator', () => {
           }),
         ]),
       );
-      expect(vi.mocked(scanTerraformLine).mock.calls.length).toBeLessThanOrEqual(2 * contents.split('\n').length);
+      expect(vi.mocked(scanTerraformLine).mock.calls.length).toBeLessThanOrEqual(contents.split('\n').length);
     } finally {
       await rm(tempDirectory, { recursive: true, force: true });
     }
@@ -75,7 +75,10 @@ describe('Terraform resource locator', () => {
       lines[line - 1] = `# cloudburn-ignore-all line-${line}`;
     }
 
-    const comments = extractSuppressionComments(lines.join('\n'), 'main.tf', 'terraform');
+    const comments: SuppressionComment[] = [];
+    for (const [index, line] of lines.entries()) {
+      collectSuppressions(comments, [{ text: line, column: 1 }], 'main.tf', index + 1);
+    }
 
     expect(findResourceSuppressions(comments, 6, 9).map((suppression) => suppression.reason)).toEqual([
       'line-5',
