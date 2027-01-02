@@ -1,5 +1,11 @@
 # @cloudburn/sdk
 
+## 0.38.10
+
+### Patch Changes
+
+- [#395](https://github.com/towardsthecloud/cloudburn/pull/395) [`97c9c32`](https://github.com/towardsthecloud/cloudburn/commit/97c9c3245cf2e58c4253e702932f0e4934f76777) Thanks [@dannysteenman](https://github.com/dannysteenman)! - Speed up static scans by loading the Terraform parser only for Terraform files, reading configuration once per CLI scan, and processing only the datasets that have inputs in each template or module.
+
 ## 0.38.9
 
 ### Patch Changes
