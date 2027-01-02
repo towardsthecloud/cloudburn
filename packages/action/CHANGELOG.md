@@ -1,5 +1,12 @@
 # @cloudburn/action
 
+## 1.0.14
+
+### Patch Changes
+
+- Updated dependencies [[`97c9c32`](https://github.com/towardsthecloud/cloudburn/commit/97c9c3245cf2e58c4253e702932f0e4934f76777)]:
+  - @cloudburn/sdk@0.38.10
+
 ## 1.0.13
 
 ### Patch Changes
